@@ -153,6 +153,13 @@ if not DEBUG and not MAINTENANCE_ONLY and not (os.environ.get('SCOPE_ALLOWED_HOS
 if not DEBUG and not (os.environ.get('DATABASE_URL') or os.environ.get('PGDATABASE')):
     raise RuntimeError('PostgreSQL configuration is required outside local development')
 CSRF_TRUSTED_ORIGINS = [x.strip() for x in os.environ.get('CSRF_TRUSTED_ORIGINS', '').split(',') if x.strip()]
+if DEBUG:
+    # Vite proxies local API requests to Django; allow the supported dev-server ports.
+    CSRF_TRUSTED_ORIGINS.extend(
+        f'http://{host}:{port}'
+        for host in ('localhost', '127.0.0.1')
+        for port in range(5173, 5184)
+    )
 if RENDER_EXTERNAL_HOSTNAME and f'https://{RENDER_EXTERNAL_HOSTNAME}' not in CSRF_TRUSTED_ORIGINS:
     CSRF_TRUSTED_ORIGINS.append(f'https://{RENDER_EXTERNAL_HOSTNAME}')
 if not DEBUG and not MAINTENANCE_ONLY and not CSRF_TRUSTED_ORIGINS:

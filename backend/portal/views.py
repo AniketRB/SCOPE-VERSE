@@ -30,7 +30,10 @@ logger = logging.getLogger(__name__)
 def csrf_failure(request, reason=''):
     """Keep API security failures machine-readable; retain Django's admin error page."""
     if request.path.startswith('/api/'):
-        return JsonResponse({'error': 'Your security token expired or could not be verified. Refresh the page and try again.'}, status=403)
+        message = 'Your security token expired or could not be verified. Refresh the page and try again.'
+        if settings.DEBUG and reason:
+            message += f' (Development detail: {reason})'
+        return JsonResponse({'error': message}, status=403)
     from django.views.csrf import csrf_failure as default_csrf_failure
     return default_csrf_failure(request, reason=reason)
 

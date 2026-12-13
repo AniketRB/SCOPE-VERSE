@@ -24,6 +24,10 @@ npm run dev
 
 Open the Vite URL. Use `/admin/` on the same local address for Django administration. Student accounts and admin accounts are independent of the original prototype.
 
+### Admin accounts
+
+There is no shared/default admin password. Create the first administrator interactively from the project root with `python backend/manage.py createsuperuser` (use the project's virtual environment), then sign in at `/admin/` on the running SCOPE address. Django stores a password hash, so an existing password cannot be read back. Create another full administrator with the same command and a unique username. For a staff account with narrower access, create a user under **Authentication and Authorization → Users**, enable **Staff status**, and grant only the required model permissions or groups.
+
 On Windows, after dependencies are installed, run `powershell -ExecutionPolicy Bypass -File .\start-scope.ps1`. It invokes the project's `.venv\Scripts\python.exe` directly, so you do not need to activate the virtual environment first. It starts or reuses the backend and Vite processes. If the terminal is in a remote VS Code workspace, forward the printed Vite port from the **Ports** panel and open that forwarded URL; `127.0.0.1` in the workspace is not automatically the browser computer's loopback address.
 
 ## Status

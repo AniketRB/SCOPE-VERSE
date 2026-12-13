@@ -109,6 +109,19 @@ class PortalFlowTests(TestCase):
         self.assertEqual(response.status_code,200)
         self.csrf=response.json()['csrfToken']
         self.assertEqual(response.json()['user']['phone'],'9876543210')
+    @override_settings(DEBUG=True)
+    def test_vite_origin_can_register_through_django_api_proxy(self):
+        client=Client(enforce_csrf_checks=True)
+        token=client.get('/api/session/',HTTP_HOST='127.0.0.1:8000').json()['csrfToken']
+        response=client.post('/api/register/', {'username':'vitelearner','password':'secure-student-pass-920','full_name':'Vite Learner','phone':'9876543210'},
+            content_type='application/json', HTTP_X_CSRFTOKEN=token, HTTP_ORIGIN='http://localhost:5174', HTTP_HOST='127.0.0.1:8000')
+        self.assertEqual(response.status_code,201,response.content)
+    def test_api_csrf_failure_is_json_instead_of_django_html(self):
+        client=Client(enforce_csrf_checks=True)
+        token=client.get('/api/session/').json()['csrfToken']
+        response=client.post('/api/register/', {}, content_type='application/json', HTTP_X_CSRFTOKEN=token, HTTP_ORIGIN='http://untrusted.example')
+        self.assertEqual(response.status_code,403)
+        self.assertEqual(response.json()['error'],'Your security token expired or could not be verified. Refresh the page and try again.')
     def test_submission_is_owned_one_time_and_hides_answers_until_release(self):
         user=get_user_model().objects.create_user(username='student',password='secure-student-pass-920')
         Profile.objects.create(user=user,full_name='Student',phone='9876543210')
