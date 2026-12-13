@@ -1,0 +1,68 @@
+services:
+  - type: web
+    name: scope-v1
+    runtime: docker
+    plan: 0.5c-512mb
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    preDeployCommand: python manage.py migrate
+    healthCheckPath: /api/health/
+    autoDeploy: true
+    envVars:
+      - key: DJANGO_DEBUG
+        value: "false"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: scope-v1-db
+          property: connectionString
+      - key: SCOPE_TRUST_PROXY
+        value: "true"
+      - key: SCOPE_ALLOWED_HOSTS
+        sync: false
+      - key: CSRF_TRUSTED_ORIGINS
+        sync: false
+      - key: SCOPE_PUBLIC_ORIGIN
+        sync: false
+      - key: EMAIL_HOST
+        sync: false
+      - key: EMAIL_PORT
+        value: "587"
+      - key: EMAIL_HOST_USER
+        sync: false
+      - key: EMAIL_HOST_PASSWORD
+        sync: false
+      - key: EMAIL_USE_TLS
+        value: "true"
+      - key: DEFAULT_FROM_EMAIL
+        sync: false
+
+  - type: cron
+    name: scope-v1-finalizer
+    runtime: docker
+    plan: 0.5c-512mb
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    dockerCommand: python manage.py finalize_attempts
+    schedule: "* * * * *"
+    envVars:
+      - key: DJANGO_DEBUG
+        value: "false"
+      - key: DJANGO_SECRET_KEY
+        fromService:
+          name: scope-v1
+          type: web
+          envVarKey: DJANGO_SECRET_KEY
+      - key: DATABASE_URL
+        fromDatabase:
+          name: scope-v1-db
+          property: connectionString
+      - key: SCOPE_MAINTENANCE_ONLY
+        value: "true"
+
+databases:
+  - name: scope-v1-db
+    databaseName: scope
+    user: scope
+    plan: 0.1c-256mb

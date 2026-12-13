@@ -1,0 +1,32 @@
+:root { --primary: #3157ff; --secondary: #151515; --accent: #ffe500; --primary-fg: #fff; --body-fg: #151515; --body-bg: #f5f1dc; --header-bg: #ffe500; --header-color: #151515; --header-link-color: #151515; --link-fg: #2343cc; --link-hover-color: #102790; --hairline-color: #c7c7c7; --border-color: #111; --button-bg: #3157ff; --button-hover-bg: #2343cc; }
+#header { border-bottom: 3px solid #111; padding: 18px 40px; }
+#branding h1, #branding h1 a { color: #151515; font-weight: 900; letter-spacing: -.04em; }
+div.breadcrumbs { background: #151515; }
+.module, .inline-group { border: 3px solid #111; box-shadow: 5px 5px #111; margin-bottom: 22px; }
+.module h2, .module caption, .inline-group h2 { background: #27c58f; color: #111; font-weight: 900; }
+.module caption a.section { color: #111; }
+#content h1 { color:#111; font-weight: 900; }
+.object-tools a:link, .object-tools a:visited { background:#3157ff; border:2px solid #111; border-radius:0; box-shadow:3px 3px #111; }
+.button, input[type=submit], input[type=button], .submit-row input { border:2px solid #111; border-radius:0; box-shadow:3px 3px #111; font-weight:800; }
+#changelist-filter h2 { background:#ff7ab6; color:#111; }
+.submit-row { border:2px solid #111; border-radius:0; }
+a:focus-visible, input:focus-visible, button:focus-visible, select:focus-visible, textarea:focus-visible { outline:3px solid #3157ff; outline-offset:2px; }
+/* Admin sign-in shares SCOPE's bold editorial blocks and light palette. */
+html[data-theme="dark"]{color-scheme:light;--body-fg:#151515;--body-bg:#f5f1dc;--header-bg:#ffe500;--header-color:#151515;--header-link-color:#151515;--link-fg:#2343cc;--border-color:#111;--darkened-bg:#fff;--selected-bg:#f4f1e4}
+body.scope-login{margin:0;min-height:100vh;background:linear-gradient(#1111110e 1px,transparent 1px),linear-gradient(90deg,#1111110e 1px,transparent 1px),#f5f1dc;background-size:28px 28px;color:#151515;font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+.scope-login #container{width:100%;min-width:0;margin:0;background:transparent;border:0;box-shadow:none}
+.scope-login #header{display:flex;align-items:center;min-height:68px;box-sizing:border-box;padding:10px clamp(20px,6vw,80px);background:#fff;border-bottom:3px solid #111}
+.scope-login #branding h1,.scope-login #branding h1 a{color:#111;font-size:20px;font-weight:950;text-decoration:none}
+.scope-login #content{width:min(100% - 40px,1100px);box-sizing:border-box;margin:clamp(35px,7vh,80px) auto;padding:0}
+.scope-login-layout{display:grid;grid-template-columns:1fr 1fr;gap:clamp(26px,5vw,65px);align-items:center}
+.scope-login-intro{position:relative;min-height:385px;box-sizing:border-box;padding:clamp(28px,4vw,52px);background:#ffe500;border:3px solid #111;box-shadow:8px 8px #111;overflow:hidden}
+.scope-kicker{margin:0 0 18px;color:#2343cc;font-size:11px;font-weight:950;letter-spacing:.14em;text-transform:uppercase}
+.scope-login-intro h1{margin:0;color:#111;font-size:clamp(42px,5vw,70px);line-height:.92;letter-spacing:-.06em;font-weight:950}.scope-login-intro h1 em{color:#3157ff;font-style:normal}.scope-login-intro>p:not(.scope-kicker){max-width:270px;margin:22px 0 0;color:#111;font-size:15px;line-height:1.5;font-weight:650}.scope-login-stars{position:absolute;right:20px;bottom:15px;color:#ff7ab6;font-size:50px;text-shadow:3px 3px #111}.scope-login-stars span{color:#27c58f;font-size:28px}
+.scope-login-card{background:#fff;border:3px solid #111;box-shadow:8px 8px #111}.scope-login-tab{display:flex;justify-content:space-between;align-items:center;padding:14px 24px;background:#ff7ab6;border-bottom:3px solid #111;font-size:11px;font-weight:950;letter-spacing:.14em}.scope-login-tab span{font-size:22px}.scope-login-body{padding:clamp(24px,4vw,38px)}.scope-login-body h2{margin:0;color:#111;font-size:34px;letter-spacing:-.04em}.scope-login-copy{margin:8px 0 24px;color:#414141;font-size:14px}.scope-login-field{margin:0 0 18px}.scope-login-field label{display:block;margin:0 0 7px;color:#111;font-size:12px;font-weight:800}.scope-login-field input{width:100%;height:48px;box-sizing:border-box;padding:10px 12px;background:#fff;color:#111;border:2px solid #111;border-radius:0;font-size:16px}.scope-login-field input:focus{outline:3px solid #3157ff;outline-offset:2px}.scope-login-submit{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:50px;margin-top:25px;padding:10px 16px;color:#fff;background:#3157ff;border:2px solid #111;box-shadow:5px 5px #111;font-size:12px;font-weight:950;letter-spacing:.05em;text-transform:uppercase;cursor:pointer}.scope-login-submit:hover{background:#2343cc}.scope-login-submit span{font-size:20px}.scope-login-home{display:inline-block;margin-top:23px;color:#2343cc;font-size:12px;font-weight:800;text-decoration:none}.scope-login-error,.scope-login .errorlist{padding:10px;color:#832631;background:#fff0f0;border:1px solid #bd5b65;font-size:13px}.scope-login #footer{display:none}
+@media(max-width:700px){.scope-login-layout{grid-template-columns:1fr}.scope-login-intro{min-height:240px}.scope-login #content{margin:30px auto 50px}.scope-login-intro h1{font-size:clamp(38px,11vw,56px)}}
+/* Centered card follows the approved earlier admin reference. */
+.scope-login #header{justify-content:flex-start}.scope-admin-brand{display:block;line-height:0}.scope-admin-brand img{display:block;width:170px;height:48px;object-fit:contain;object-position:left center}
+.scope-login #content{width:min(100% - 40px,560px);margin:clamp(38px,7vh,72px) auto 50px}.scope-login-layout{display:block}.scope-login-card{width:100%;box-sizing:border-box}.scope-login-tab{background:#fff;border-bottom:0;padding:26px 36px 0;color:#3157ff}.scope-login-tab span{color:#ff7ab6}.scope-login-body{padding:20px 36px 36px}.scope-login-body .scope-kicker{display:none}.scope-login-body h2{font-size:clamp(30px,3vw,38px)}.scope-login-copy{line-height:1.6}.scope-login-submit{justify-content:center;gap:12px}.scope-login-home{margin-top:22px}
+@media(max-width:700px){.scope-login #content{margin:30px auto 45px}.scope-login-tab{padding:24px 24px 0}.scope-login-body{padding:18px 24px 28px}}
+/* Django's searchable model sidebar belongs inside the signed-in admin, never at login. */
+.scope-login #nav-sidebar{display:none!important}.scope-login #main{margin-left:0!important}.scope-login #content-main{width:100%}

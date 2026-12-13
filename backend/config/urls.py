@@ -1,0 +1,4 @@
+from django.contrib import admin
+from django.urls import path, re_path
+from portal import views
+urlpatterns = [path('admin/', admin.site.urls), path('api/health/', views.health), path('api/session/', views.session_info), path('api/register/', views.register), path('api/login/', views.sign_in), path('api/logout/', views.sign_out), path('api/recovery/request/', views.request_recovery), path('api/recovery/complete/', views.complete_recovery), path('api/profile/', views.update_profile), path('api/activities/', views.catalog), path('api/activities/<int:activity_id>/start/', views.start), path('api/attempts/<int:attempt_id>/save/', views.save_draft), path('api/attempts/<int:attempt_id>/submit/', views.submit), path('api/attempts/<int:attempt_id>/result/', views.result_detail), path('api/history/', views.history), path('api/admin/report/', views.admin_report), re_path(r'^(?!(?:api|admin|static)(?:/|$)).*$', views.frontend_app)]

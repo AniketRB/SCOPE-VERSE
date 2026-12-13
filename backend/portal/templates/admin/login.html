@@ -1,0 +1,23 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+{% block title %}Admin sign in | SCOPE{% endblock %}
+{% block bodyclass %}{{ block.super }} login scope-login{% endblock %}
+{% block branding %}<a class="scope-admin-brand" href="/"><img src="{% static 'portal/scope-logo.png' %}" alt="SCOPE"></a>{% endblock %}
+{% block nav-breadcrumbs %}{% endblock %}
+{% block content %}
+<div class="scope-login-layout">
+  <section class="scope-login-card" aria-labelledby="scope-login-heading">
+    <div class="scope-login-tab">SCOPE ADMIN <span>✦</span></div>
+    <div class="scope-login-body"><p class="scope-kicker">ADMIN PORTAL / 01</p><h2 id="scope-login-heading">Sign in</h2><p class="scope-login-copy">Pick up where you left off.</p>
+      {% if form.errors and not form.non_field_errors %}<p class="scope-login-error" role="alert">Please correct the information below.</p>{% endif %}
+      {% for error in form.non_field_errors %}<p class="scope-login-error" role="alert">{{ error }}</p>{% endfor %}
+      <form action="{{ app_path }}" method="post" id="login-form">{% csrf_token %}
+        <div class="scope-login-field">{{ form.username.label_tag }} {{ form.username }} {{ form.username.errors }}</div>
+        <div class="scope-login-field">{{ form.password.label_tag }} {{ form.password }} {{ form.password.errors }}</div>
+        <input type="hidden" name="next" value="{{ next }}">
+        <button class="scope-login-submit" type="submit">Enter mission control <span>→</span></button>
+      </form><a class="scope-login-home" href="/">← Back to SCOPE</a>
+    </div>
+  </section>
+</div>
+{% endblock %}

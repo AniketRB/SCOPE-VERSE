@@ -1,0 +1,107 @@
+.scope-home { width: min(100% - 40px, 1300px); margin: 32px auto 0; }
+.scope-hero { display: grid; grid-template-columns: 1.1fr .9fr; border: 3px solid #111; box-shadow: 8px 8px 0 #111; }
+.scope-copy { padding: clamp(28px, 5vw, 72px); background: #ffe500; }
+.scope-copy h1 { font-size: clamp(48px, 7vw, 96px); line-height: .9; font-weight: 950; letter-spacing: -.06em; }
+.scope-copy h1 em { color: #3157ff; font-style: normal; }
+.scope-copy > p:not(.eyebrow) { font-size: 18px; font-weight: 650; line-height: 1.6; max-width: 530px; }
+.scope-actions { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 24px; }
+.scope-art { position: relative; overflow: hidden; min-height: 450px; background: #ff7ab6; border-left: 3px solid #111; display: grid; place-items: center; }
+.scope-orbit { width: 65%; aspect-ratio: 1; border: 4px solid #111; border-radius: 50%; background: #27c58f; display: grid; place-items: center; }
+.scope-orbit img { width: 95%; animation: scope-float 3s ease-in-out infinite alternate; }
+.scope-stamp { position: absolute; top: 10%; left: 8%; padding: 20px; font-size: 22px; font-weight: 950; line-height: 1; background: white; border: 3px solid #111; box-shadow: 6px 6px #111; transform: rotate(-5deg); }
+.scope-marquee { margin-top: 12px; padding: 15px; background: #111; color: white; font-size: 12px; font-weight: 900; letter-spacing: .1em; text-align: center; }
+.scope-section { padding: 70px 0; }.scope-section h2 { font-size: 42px; }.scope-steps { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; margin-top: 22px; }.scope-steps article { padding: 25px; border: 3px solid #111; box-shadow: 5px 5px #111; background: #fff; }.scope-steps article:nth-child(2) { background:#ff7ab6 }.scope-steps article:nth-child(3) { background:#27c58f }.scope-steps article:nth-child(4) { background:#bed0ff }.scope-steps strong { font-size: 28px }.scope-steps h3 { margin: 16px 0 5px; font-size: 16px }.scope-steps p { font-size: 13px }
+.scope-neuton { display:flex; align-items:center; gap:24px; padding: 18px 30px; background:#fff4c5 }.scope-neuton img { width: 130px; height: 150px; object-fit:contain }.scope-activity { display:flex; align-items:center; justify-content:space-between; gap:20px; padding:20px 0; border-bottom: 1px solid #ddd }.scope-activity h3 { margin:0 }.scope-filter { max-width:240px; margin:20px 0 }.scope-choice { display:flex; gap:10px; align-items:center; margin: 10px 0 }.scope-choice input { width:auto; min-height:auto }.scope-activity small { font-size:12px }.page form > button { margin-top:24px }
+@keyframes scope-float { to { transform: translate(10px,-12px) rotate(-3deg) } }
+@media(max-width:700px){ .scope-hero{grid-template-columns:1fr}.scope-art{border-left:0;border-top:3px solid #111;min-height:300px}.scope-steps{grid-template-columns:1fr 1fr}.scope-activity{align-items:flex-start;flex-direction:column}.top-links{gap:10px;font-size:11px} }
+@media(prefers-reduced-motion:reduce){.scope-orbit img{animation:none}}
+.story-intro {position:fixed;inset:0;z-index:3000;background:#ffe500;overflow:hidden;animation:story-end 8s forwards;}
+.story-rocket{position:absolute;z-index:2;top:38%;left:0;width:clamp(180px,25vw,340px);animation:story-flight 2s cubic-bezier(.3,.05,.7,1) forwards;}
+.story-bang{position:absolute;top:30%;left:48%;font-size:clamp(55px,12vw,150px);font-weight:1000;color:#3157ff;-webkit-text-stroke:3px #111;opacity:0;animation:story-bang 1s 1.7s forwards;}
+.story-words{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:30px;opacity:0;animation:story-copy 5s 2.6s forwards;}
+.story-words p{font-weight:900;letter-spacing:.2em}.story-words h2{font-size:clamp(38px,7vw,90px);line-height:1;letter-spacing:-.05em}.story-words em{color:#3157ff;font-style:normal}.story-words span{margin-top:20px;font-weight:800}.story-replay{border:0;background:transparent;cursor:pointer;width:100%;padding:0}.story-replay:focus-visible{outline:4px solid #111;outline-offset:4px}
+@keyframes story-flight{0%{transform:translate(-110%,0) rotate(-6deg)}90%{opacity:1}100%{transform:translate(55vw,-12vh) rotate(5deg) scale(.75);opacity:0}}
+@keyframes story-bang{0%{opacity:0;transform:scale(.3) rotate(-15deg)}35%{opacity:1;transform:scale(1) rotate(-6deg)}100%{opacity:0;transform:scale(1.2)}}
+@keyframes story-copy{0%{opacity:0;transform:translateY(20px)}15%,75%{opacity:1;transform:translateY(0)}100%{opacity:0}}
+@keyframes story-end{0%,92%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.story-intro{display:none}}
+/* Original SCOPE landing language and a continuous rocket mission. */
+.mission-home{width:100%;overflow:hidden}.mission-active{overflow:hidden}
+.mission-planet{position:absolute;right:-19%;bottom:-21%;width:min(40vw,510px);aspect-ratio:1;border:5px solid #151515;border-radius:50%;background:#27c58f;box-shadow:-12px -12px #151515;overflow:hidden}
+.mission-planet span,.mission-planet i,.mission-planet b{position:absolute;display:block;border:3px solid #151515;border-radius:50%;background:#9ee8b6}.mission-planet span{width:20%;height:12%;top:18%;left:25%;transform:rotate(-25deg)}.mission-planet i{width:14%;height:8%;top:40%;left:10%}.mission-planet b{width:25%;height:14%;top:62%;left:48%}
+.mission-art-stars{position:absolute;right:12%;top:15%;font-size:48px;font-weight:900;color:#ffe500;text-shadow:3px 3px #151515}.mission-art-stars span{margin-left:30px;color:#3157ff;font-size:28px}
+.mission-rocket-button{position:absolute;z-index:5;right:0;top:2%;width:clamp(165px,18vw,230px);padding:0;border:0;background:transparent;cursor:pointer}.mission-rocket-button img{width:100%;display:block;position:relative;z-index:2;filter:drop-shadow(5px 7px 0 rgba(21,21,21,.85))}.mission-rocket-trail{position:absolute;left:-11%;top:44%;width:38%;height:15%;background:#ffe500;border:3px solid #151515;border-radius:50%;animation:mission-thrust .35s ease-in-out infinite alternate}.mission-rocket-button:focus-visible,.mission-film-skip:focus-visible{outline:4px solid #3157ff;outline-offset:5px}
+@keyframes mission-hero-float{0%,100%{transform:translateY(0) rotate(-10deg)}50%{transform:translate(8px,-12px) rotate(-6deg)}}@keyframes mission-thrust{from{transform:scaleX(.75);opacity:.75}to{transform:scaleX(1.12);opacity:1}}
+.mission-film{position:fixed;inset:0;z-index:4000;overflow:hidden;color:#fff;background:#11142c;animation:mission-film-exit 4.7s linear forwards}.mission-film-skip{position:absolute;z-index:20;top:22px;right:22px;padding:10px 14px;background:#fff;color:#111;border:3px solid #111;box-shadow:5px 5px #111;font-size:11px;font-weight:900;text-transform:uppercase;cursor:pointer}.mission-film-skip span{color:#3157ff;font-size:18px}
+.mission-stars{position:absolute;inset:-20%;background-image:radial-gradient(circle,#fff 1.5px,transparent 2px),radial-gradient(circle,#ffe500 2px,transparent 3px),radial-gradient(circle,#8fe7c4 1px,transparent 2px);background-size:93px 87px,177px 153px,57px 61px;background-position:0 0,30px 40px,20px 35px;animation:mission-stars-move 3.7s linear forwards}
+.mission-flight{position:absolute;z-index:5;top:43%;left:-28%;width:clamp(160px,23vw,300px);animation:mission-flight-path 3.55s cubic-bezier(.4,0,.2,1) forwards;will-change:transform,opacity}.mission-flight img{display:block;width:100%;position:relative;z-index:2}.mission-exhaust{position:absolute;z-index:1;width:37%;height:14%;top:43%;left:-8%;border-radius:50%;background:#ffe500;filter:blur(8px);animation:mission-thrust .25s ease-in-out infinite alternate}
+.mission-asteroid{position:absolute;z-index:3;width:clamp(42px,8vw,110px);aspect-ratio:1;border:4px solid #151515;border-radius:38% 62% 48% 52%;background:#f779b5;box-shadow:inset -12px -8px #d95595;opacity:0;will-change:transform,opacity}.mission-asteroid-one{top:22%;right:-12%;animation:mission-asteroid-a 1.55s .35s linear forwards}.mission-asteroid-two{top:63%;right:-12%;background:#7adfbd;box-shadow:inset -12px -8px #38ab87;animation:mission-asteroid-b 1.4s .8s linear forwards}.mission-asteroid-three{top:37%;right:-12%;width:clamp(36px,6vw,80px);background:#ffe500;box-shadow:inset -9px -8px #d6b800;animation:mission-asteroid-a 1.25s 1.3s linear forwards}
+.mission-film-label{position:absolute;z-index:6;left:5%;bottom:9%;display:grid;gap:8px;opacity:0;animation:mission-label 2s .2s both}.mission-film-label span{color:#ffe500;font-size:11px;font-weight:900;letter-spacing:.18em}.mission-film-label strong{font-size:clamp(24px,4vw,50px);line-height:.95;letter-spacing:-.04em}.mission-flash{position:absolute;z-index:10;inset:0;pointer-events:none;background:#ffe500;opacity:0;animation:mission-flash 1s 3.7s forwards}
+@keyframes mission-stars-move{to{transform:translate3d(-14%,3%,0) scale(1.1)}}
+@keyframes mission-flight-path{0%{transform:translate3d(0,0,0) rotate(-7deg) scale(.8);opacity:1}27%{transform:translate3d(48vw,-9vh,0) rotate(-16deg) scale(.9)}49%{transform:translate3d(65vw,8vh,0) rotate(8deg) scale(.9)}71%{transform:translate3d(85vw,-4vh,0) rotate(-8deg) scale(.8);opacity:1}100%{transform:translate3d(100vw,-2vh,0) rotate(-5deg) scale(.12);opacity:0}}
+@keyframes mission-asteroid-a{0%{transform:translate3d(0,0,0) rotate(0);opacity:0}10%,90%{opacity:1}100%{transform:translate3d(-125vw,12vh,0) rotate(220deg);opacity:0}}@keyframes mission-asteroid-b{0%{transform:translate3d(0,0,0) rotate(0);opacity:0}10%,90%{opacity:1}100%{transform:translate3d(-120vw,-10vh,0) rotate(-240deg);opacity:0}}
+@keyframes mission-label{0%,100%{opacity:0;transform:translateY(10px)}20%,70%{opacity:1;transform:translateY(0)}}@keyframes mission-flash{0%{opacity:0}15%{opacity:1}100%{opacity:0}}@keyframes mission-film-exit{0%,81%{opacity:1}94%,100%{opacity:0}}
+@media(max-width:700px){.mission-planet{width:280px;right:-12%;bottom:-35%}.mission-rocket-button{top:42%;right:8%;width:180px}.mission-art-stars{top:15%;right:10%;font-size:32px}.mission-film-skip{top:14px;right:14px}.mission-film-label{bottom:12%}}
+@media(prefers-reduced-motion:reduce){.mission-film{display:none}.mission-rocket-button,.mission-rocket-trail{animation:none}}
+/* Keep hero lettering within its card at every breakpoint. */
+.mission-hero-art .lp-art-card{left:8%;width:clamp(220px,22vw,260px);min-height:clamp(270px,26vw,320px);padding:22px;max-width:calc(100% - 40px)}
+.mission-hero-art .lp-art-card strong{font-size:clamp(29px,2.8vw,38px);letter-spacing:-.04em;line-height:.96;overflow-wrap:normal}
+.mission-home .lp-about-art strong{position:absolute;top:24px;left:24px;font-size:12px;letter-spacing:.16em;opacity:1;max-width:calc(100% - 48px)}
+.mission-home .lp-about-art span{z-index:1}
+.mission-home .lp-step-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.mission-home .lp-step{min-height:200px;padding:20px}
+.mission-home .lp-step-number{width:44px;height:44px;font-size:12px;box-shadow:3px 3px #111}
+.mission-home .lp-step h3{margin:24px 0 8px;font-size:clamp(19px,2vw,24px)}
+.mission-home .lp-step p{font-size:14px}
+.mission-home .lp-section.lp-how{padding-top:clamp(45px,6vw,75px);padding-bottom:clamp(45px,6vw,75px)}
+.mission-messages{position:absolute;z-index:7;inset:0;pointer-events:none}
+.mission-messages span{position:absolute;top:18%;right:9%;color:#111;background:#ffe500;border:3px solid #111;box-shadow:5px 5px #111;padding:10px 14px;font-size:clamp(11px,1.4vw,16px);font-weight:950;letter-spacing:.04em;opacity:0;transform:rotate(5deg)}
+.mission-messages span:nth-child(1){animation:mission-message 1s .65s both}
+.mission-messages span:nth-child(2){animation:mission-message 1s 1.8s both;background:#ff7ab6}
+.mission-messages span:nth-child(3){animation:mission-message .75s 3.1s both;background:#27c58f}
+@keyframes mission-message{0%{opacity:0;transform:translateY(14px) rotate(5deg) scale(.85)}20%,75%{opacity:1;transform:translateY(0) rotate(-3deg) scale(1)}100%{opacity:0;transform:translateY(-10px) rotate(-3deg)}}
+@media(max-width:900px){.mission-home .lp-step-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.mission-home .lp-step:nth-child(2){border-right:3px solid #111}.mission-home .lp-step:nth-child(-n+2){border-bottom:0}}
+@media(max-width:700px){.mission-home .lp-step-grid{grid-template-columns:1fr}.mission-home .lp-step{min-height:0;padding:16px 18px;border-right:0;border-bottom:3px solid #111}.mission-home .lp-step:nth-child(2){border-right:0;border-bottom:3px solid #111}.mission-home .lp-step:last-child{border-bottom:0}.mission-home .lp-step h3{margin:14px 0 6px}.mission-home .lp-about-art{min-height:280px}.mission-hero-art .lp-art-card{width:200px;min-height:225px;padding:18px;top:12%;left:8%}.mission-hero-art .lp-art-card strong{font-size:27px}.mission-rocket-button{top:2%;right:0;width:clamp(125px,36vw,150px)}.mission-messages span{top:20%;right:5%}}
+/* The rocket arrives on the landing page while the space scene dissolves. */
+.mission-film{background:transparent;animation:none;pointer-events:none}.mission-film-skip{z-index:40;pointer-events:auto}
+.mission-backdrop{position:absolute;inset:0;background:#12152e;animation:mission-space-dissolve 5.8s linear forwards}
+.mission-stars{animation:mission-stars-journey 5.8s linear forwards}
+.mission-moon{position:absolute;z-index:1;left:13%;top:8%;width:clamp(90px,13vw,175px);aspect-ratio:1;border:4px solid #111;border-radius:50%;background:#ffe500;box-shadow:8px 8px #111;animation:mission-moon-drift 5.8s both}
+.mission-moon span,.mission-moon i{position:absolute;border:3px solid #111;border-radius:50%;background:#f7bd38}.mission-moon span{width:22%;height:14%;top:27%;left:20%}.mission-moon i{width:14%;height:11%;bottom:25%;right:20%}
+.mission-flight{z-index:30;position:fixed;top:0;left:0;width:var(--destination-width);animation:mission-continuous-flight 5.8s cubic-bezier(.4,0,.2,1) forwards}
+.mission-asteroid-one{animation:mission-asteroid-a 1.7s 1s linear forwards}.mission-asteroid-two{animation:mission-asteroid-b 1.6s 1.35s linear forwards}.mission-asteroid-three{animation:mission-asteroid-a 1.4s 1.8s linear forwards}
+.mission-film-label{animation:mission-label 2s .1s both}.mission-messages span:nth-child(1){animation:mission-message 1s 1.2s both}.mission-messages span:nth-child(2){animation:mission-message 1s 2.8s both}.mission-messages span:nth-child(3){animation:mission-message .8s 4.35s both}.mission-flash{z-index:20;animation:mission-arrival-flash 5.8s both}.mission-active .mission-rocket-button{animation:mission-hero-handoff 5.8s linear forwards}
+@keyframes mission-space-dissolve{0%,73%{opacity:1}88%,100%{opacity:0}}
+@keyframes mission-stars-journey{0%{opacity:1;transform:translate3d(0,0,0)}60%{opacity:1;transform:translate3d(-12%,0,0) scale(1.08)}87%,100%{opacity:0;transform:translate3d(-25%,0,0) scale(1.3)}}
+@keyframes mission-moon-drift{0%{opacity:0;transform:translate(0,30px) scale(.7)}10%,30%{opacity:1}57%,100%{opacity:0;transform:translate(-18vw,-8vh) scale(1.2)}}
+@keyframes mission-continuous-flight{0%{opacity:1;transform:translate3d(-30vw,62vh,0) rotate(-12deg) scale(.8)}20%{transform:translate3d(18vw,38vh,0) rotate(-14deg) scale(.85)}36%{transform:translate3d(36vw,58vh,0) rotate(10deg) scale(.8)}53%{transform:translate3d(63vw,31vh,0) rotate(-12deg) scale(.62);opacity:1}67%{transform:translate3d(70vw,39vh,0) rotate(-5deg) scale(.1);opacity:0}70%{transform:translate3d(calc(var(--destination-x) + 90px),calc(var(--destination-y) - 80px),0) rotate(-20deg) scale(.4);opacity:0}77%{opacity:1}94%{transform:translate3d(var(--destination-x),var(--destination-y),0) rotate(-8deg) scale(1);opacity:1}100%{transform:translate3d(var(--destination-x),var(--destination-y),0) rotate(-8deg) scale(1);opacity:0}}
+@keyframes mission-arrival-flash{0%,69%{opacity:0}73%{opacity:.9}80%,100%{opacity:0}}@keyframes mission-hero-handoff{0%,93%{opacity:0;transform:rotate(-8deg)}100%{opacity:1;transform:rotate(-8deg)}}
+@media(prefers-reduced-motion:reduce){.mission-active .mission-rocket-button{animation:none;opacity:1}}
+/* Five chapters, a final title card, and a single rocket landing handoff. */
+.mission-backdrop{animation:mission-long-backdrop 12s linear forwards}
+.mission-stars{animation:mission-long-stars 12s linear forwards}
+.mission-moon{animation:mission-long-moon 12s linear forwards}
+.mission-flight{animation:mission-long-flight 12s cubic-bezier(.4,0,.2,1) forwards}
+.mission-active .mission-rocket-button{animation:mission-long-handoff 12s linear forwards}
+.mission-rocket-button{animation:none;transform:none}
+.mission-asteroid-one{animation:mission-asteroid-a 2s 3.1s linear forwards}
+.mission-asteroid-two{animation:mission-asteroid-b 1.8s 3.6s linear forwards}
+.mission-asteroid-three{animation:mission-asteroid-a 1.7s 4s linear forwards}
+.mission-flash{animation:mission-long-flash 12s both}
+.mission-nebula{position:absolute;z-index:2;inset:0;opacity:0;overflow:hidden;animation:mission-nebula-scene 12s linear forwards}
+.mission-nebula i{position:absolute;left:-10%;top:50%;width:120%;height:clamp(5px,1vh,12px);border-radius:50%;background:#ff7ab6;transform:rotate(-17deg);box-shadow:0 0 20px #ff7ab6}
+.mission-nebula i:nth-child(2){top:34%;background:#ffe500;transform:rotate(-13deg);animation:nebula-slide 1s ease-in-out infinite alternate}.mission-nebula i:nth-child(3){top:65%;background:#27c58f;transform:rotate(-21deg)}.mission-nebula i:nth-child(4){top:20%;background:#fff;transform:rotate(-10deg)}.mission-nebula i:nth-child(5){top:80%;background:#3157ff;transform:rotate(-24deg)}.mission-nebula i:nth-child(6){top:45%;background:#fff;transform:rotate(-15deg)}
+@keyframes nebula-slide{to{transform:translateX(-8%) rotate(-13deg)}}
+.mission-scenes{position:absolute;z-index:7;left:6%;bottom:10%;width:min(600px,65vw);pointer-events:none}.mission-scenes>div{position:absolute;left:0;bottom:0;opacity:0;animation:mission-chapter 12s linear both}.mission-scenes>div:nth-child(2){animation-delay:1.65s}.mission-scenes>div:nth-child(3){animation-delay:3.3s}.mission-scenes>div:nth-child(4){animation-delay:4.95s}.mission-scenes>div:nth-child(5){animation-delay:6.6s}.mission-scenes span{display:block;color:#ffe500;font-size:clamp(10px,1vw,13px);font-weight:950;letter-spacing:.15em}.mission-scenes strong{display:block;margin-top:10px;color:#fff;font-size:clamp(24px,4vw,52px);font-weight:950;line-height:.95;letter-spacing:-.04em}.mission-scenes p{font-size:clamp(13px,1.4vw,17px);font-weight:700;color:#fff}
+.mission-final-card{position:absolute;z-index:12;inset:0;display:grid;align-content:center;justify-items:center;padding:24px;background:#ffe500;color:#111;text-align:center;opacity:0;animation:mission-title-card 12s linear both}.mission-final-card p{font-weight:950;letter-spacing:.2em}.mission-final-card strong{font-size:clamp(40px,7vw,90px);line-height:.95;letter-spacing:-.055em}.mission-final-card em{color:#3157ff;font-style:normal}.mission-final-card span{margin-top:24px;font-weight:950;letter-spacing:.12em}
+@keyframes mission-chapter{0%{opacity:0;transform:translateY(12px)}2%,10%{opacity:1;transform:translateY(0)}13%,100%{opacity:0;transform:translateY(-10px)}}
+@keyframes mission-long-backdrop{0%,84%{opacity:1}94%,100%{opacity:0}}
+@keyframes mission-long-stars{0%{opacity:1;transform:translateX(0)}75%{opacity:1;transform:translateX(-20%)}88%,100%{opacity:0;transform:translateX(-30%)}}
+@keyframes mission-long-moon{0%{opacity:0;transform:translate(0,20px) scale(.7)}8%,22%{opacity:1}35%,100%{opacity:0;transform:translate(-18vw,-8vh) scale(1.15)}}
+@keyframes mission-nebula-scene{0%,40%{opacity:0}47%,58%{opacity:1}65%,100%{opacity:0}}
+@keyframes mission-title-card{0%,69%{opacity:0;visibility:hidden}72%,83%{opacity:1;visibility:visible}90%,100%{opacity:0;visibility:hidden}}
+@keyframes mission-long-flight{0%{opacity:1;transform:translate3d(-30vw,62vh,0) rotate(-12deg) scale(.78)}13%{transform:translate3d(11vw,35vh,0) rotate(-12deg) scale(.86)}26%{transform:translate3d(32vw,58vh,0) rotate(7deg) scale(.92)}38%{transform:translate3d(52vw,25vh,0) rotate(-14deg) scale(.86)}49%{transform:translate3d(69vw,47vh,0) rotate(-8deg) scale(.8)}60%{transform:translate3d(88vw,21vh,0) rotate(-7deg) scale(.74);opacity:1}68%{transform:translate3d(103vw,12vh,0) rotate(-5deg) scale(.72);opacity:1}71%,77%{transform:translate3d(105vw,12vh,0) rotate(-5deg) scale(.72);opacity:0}82%{transform:translate3d(calc(var(--destination-x) + 140px),calc(var(--destination-y) - 100px),0) rotate(-12deg) scale(.76);opacity:0}88%{transform:translate3d(calc(var(--destination-x) + 70px),calc(var(--destination-y) - 42px),0) rotate(-9deg) scale(.84);opacity:1}97%{transform:translate3d(var(--destination-x),var(--destination-y),0) rotate(0) scale(1);opacity:1}100%{transform:translate3d(var(--destination-x),var(--destination-y),0) rotate(0) scale(1);opacity:0}}
+@keyframes mission-long-flash{0%,84%{opacity:0}87%{opacity:.8}92%,100%{opacity:0}}
+@keyframes mission-long-handoff{0%,96%{opacity:0}100%{opacity:1}}
+@media(max-width:700px){.mission-scenes{width:80vw;bottom:12%}.mission-scenes strong{font-size:clamp(25px,7vw,38px)}.mission-final-card strong{font-size:clamp(36px,10vw,65px)}}
+.mission-film-skip{animation:mission-space-dissolve 12s linear forwards}
