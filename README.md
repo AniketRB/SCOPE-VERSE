@@ -1,6 +1,6 @@
 # SCOPE v1
 
-The React/TypeScript and Django rebuild of SCOPE. This directory is intended to be the root of the new repository. The original Flask prototype remains in the parent directory; no legacy data has been imported here.
+The React/TypeScript and Django rebuild of SCOPE. This is the separate SCOPE v1 Git repository. The original Flask app is preserved in the sibling `scope-version-zero` folder; no legacy data has been imported here.
 
 ## Local development
 
@@ -36,7 +36,7 @@ The core SCOPE workflow and deployment configuration are implemented. A live lau
 
 ## Deployment configuration and remaining work
 
-`Dockerfile` builds the React app and Django API/admin together, then serves them on one origin. It runs Django as a non-root user and collects Django static assets during the image build. `render.yaml` describes a paid Render web service, PostgreSQL database, pre-deploy migrations, and a one-minute expired-attempt finalizer. To deploy, create a separate Git repository from this `SCOPE-v1` folder, push it to GitHub, connect it to Render, and create a Blueprint from `render.yaml`. Configure the domain, CSRF origins, public origin, and SMTP credentials in Render; do not commit production secrets. Render supplies the HTTPS proxy, PostgreSQL URL and service hostname. Production requires a secret, PostgreSQL, trusted origins, and at least one configured recovery provider.
+`Dockerfile` builds the React app and Django API/admin together, then serves them on one origin. It runs Django as a non-root user and collects Django static assets during the image build. `render.yaml` describes a paid Render web service, PostgreSQL database, pre-deploy migrations, and a one-minute expired-attempt finalizer. The v1 folder already has a local Git repository and commits, but no GitHub remote. To enable Git-based deployment, create a new GitHub repository, add it as `origin`, push `main`, connect it to Render, and create a Blueprint from `render.yaml`. Configure the domain, CSRF origins, public origin, and recovery provider in Render; do not commit production secrets. Render supplies the HTTPS proxy, PostgreSQL URL and service hostname. Production requires a secret, PostgreSQL, trusted origins, and at least one configured recovery provider.
 
 The Blueprint uses a 0.5 CPU/512 MB web service, a 0.1 CPU/256 MB PostgreSQL database, and a short cron job. Current Render rates put the minimum around **$14/month** before usage beyond included bandwidth: $7 web service, $6 database, and at least $1/month for the cron job. A free Render setup is for preview only: free web services sleep after idle time and free PostgreSQL expires after 30 days. A custom domain and managed TLS are supported; DNS changes are made at the domain registrar after Render provisions the service.
 
