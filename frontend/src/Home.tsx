@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type AnimationEvent, type CSSProperties } from 'react'
+import { useMissionFlight, MISSION_DURATION } from './useMissionFlight'
+import type { CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 
 const steps = [
@@ -15,65 +16,30 @@ const faqs = [
 ]
 
 export default function Home() {
-  const [playing, setPlaying] = useState(() => {
-    try { return !window.matchMedia('(prefers-reduced-motion: reduce)').matches && sessionStorage.getItem('scope-mission-seen') !== '1' } catch { return false }
-  })
-  const [run, setRun] = useState(0)
-  const rocketRef = useRef<HTMLButtonElement>(null)
-  const [destination, setDestination] = useState({x: 0, y: 0, width: 220})
-  const measureDestination = useCallback(() => {
-    const rocket = rocketRef.current
-    const art = rocket?.offsetParent as HTMLElement | null
-    if (!rocket || !art) return
-    // offsetLeft/Top give the resting layout position without the idle float transform.
-    const artRect = art.getBoundingClientRect()
-    setDestination({x: artRect.left + rocket.offsetLeft, y: artRect.top + rocket.offsetTop, width: rocket.offsetWidth})
-  }, [])
-  useLayoutEffect(() => { if (playing) { window.scrollTo({top: 0, behavior: 'instant'}); measureDestination() } }, [playing, measureDestination])
-  useEffect(() => {
-    if (!playing) return
-    document.body.classList.add('mission-active')
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const onMotionChange = () => { if (media.matches) setPlaying(false) }
-    media.addEventListener('change', onMotionChange)
-    const timer = window.setTimeout(() => { setPlaying(false); try { sessionStorage.setItem('scope-mission-seen', '1') } catch { /* Storage is optional. */ } }, 13000)
-    return () => { window.clearTimeout(timer); media.removeEventListener('change', onMotionChange); document.body.classList.remove('mission-active') }
-  }, [playing, run])
-  const replay = () => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    window.scrollTo({top: 0, behavior: 'instant'})
-    measureDestination()
-    setRun(value => value + 1)
-    setPlaying(true)
-  }
-  const skip = () => { setPlaying(false); try { sessionStorage.setItem('scope-mission-seen', '1') } catch { /* Storage is optional. */ } }
-  const finish = (event: AnimationEvent<HTMLDivElement>) => {
-    if (event.animationName !== 'mission-long-flight') return
-    window.setTimeout(() => {
-      setPlaying(false)
-      try { sessionStorage.setItem('scope-mission-seen', '1') } catch { /* Storage is optional. */ }
-    }, 80)
-  }
-  return <main className="mission-home">
-    {playing && <div key={run} className="mission-film" role="region" aria-label="SCOPE mission introduction" style={{'--destination-x': `${destination.x}px`, '--destination-y': `${destination.y}px`, '--destination-width': `${destination.width}px`} as CSSProperties}>
+  const { playing, running, run, rocketRef, replay, skip } = useMissionFlight()
+  return <main className={`mission-home${playing ? ' mission-playing' : ''}${running ? ' mission-running' : ''}`} style={{ '--mission-duration': `${MISSION_DURATION}ms` } as CSSProperties}>
+    {playing && <div key={run} className="mission-film" role="region" aria-label="SCOPE mission introduction">
       <button className="mission-film-skip" type="button" onClick={skip}>Skip intro <span>×</span></button>
       <div className="mission-backdrop" aria-hidden="true" />
       <div className="mission-stars" aria-hidden="true" />
       <div className="mission-moon" aria-hidden="true"><span /><i /></div>
-      <div className="mission-flight" aria-hidden="true" onAnimationEnd={finish}><span className="mission-exhaust" /><img src="/assets/rocket.png" alt="" /></div>
+      <div className="mission-launchpad" aria-hidden="true"><span>LAUNCH PAD 01</span><i /><i /><b /></div>
+      <div className="mission-orbital-world" aria-hidden="true"><i /><b /><span>NEW WORLDS AHEAD</span></div>
+      <div className="mission-satellite" aria-hidden="true"><i /><span>&#10022;</span><i /></div>
+      <div className="mission-discovery" aria-hidden="true"><span>?</span><span>&#9823;</span><span>&#10022;</span><span>&#127822;</span><i /></div>
       <div className="mission-asteroid mission-asteroid-one" aria-hidden="true" />
       <div className="mission-asteroid mission-asteroid-two" aria-hidden="true" />
       <div className="mission-asteroid mission-asteroid-three" aria-hidden="true" />
       <div className="mission-nebula" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
       <div className="mission-scenes" aria-hidden="true">
         <div><span>MISSION 01 / 05 · LIFT OFF</span><strong>EVERY JOURNEY<br />STARTS SOMEWHERE.</strong><p>Curiosity: ready for launch.</p></div>
-        <div><span>MISSION 02 / 05 · DEEP SPACE</span><strong>PAST THE<br />FAMILIAR.</strong><p>There’s a whole universe to discover.</p></div>
+        <div><span>MISSION 02 / 05 · THE ORBITAL GARDEN</span><strong>A SMALL ROCKET.<br />SOME BIG IDEAS.</strong><p>New world spotted. Curiosity levels: ridiculous.</p></div>
         <div><span>MISSION 03 / 05 · ASTEROID FIELD</span><strong>THINK FAST.<br />DODGE FASTER.</strong><p>A little challenge makes the journey fun.</p></div>
-        <div><span>MISSION 04 / 05 · STARDUST TRAIL</span><strong>FOLLOW THE<br />SPARK.</strong><p>Every question takes you somewhere new.</p></div>
-        <div><span>MISSION 05 / 05 · ARRIVAL</span><strong>DESTINATION:<br />YOUR POTENTIAL.</strong><p>Ready to explore?</p></div>
+        <div><span>MISSION 04 / 05 · THE COLOUR CURRENT</span><strong>TAKE THE<br />SCENIC ROUTE.</strong><p>Through rivers of stardust. No ordinary shortcuts.</p></div>
+        <div><span>MISSION 05 / 05 · THE DISCOVERY ARCHIPELAGO</span><strong>SO MANY WORLDS.<br />YOUR NEXT MOVE?</strong><p>Questions, challenges, and one very opinionated apple.</p></div>
       </div>
       <div className="mission-final-card" aria-hidden="true"><p>WELCOME TO SCOPE</p><strong>YOUR CURIOSITY<br /><em>HAS A UNIVERSE.</em></strong><span>LET’S EXPLORE →</span></div>
-      <div className="mission-flash" aria-hidden="true" />
+      <div className="mission-arrival-glow" aria-hidden="true" /><div className="mission-progress" aria-hidden="true"><span>MISSION IN PROGRESS</span><i /></div>
     </div>}
     <section className="lp-hero mission-hero" id="top">
       <div className="lp-hero-copy mission-hero-copy">
@@ -84,7 +50,7 @@ export default function Home() {
       </div>
       <div className="lp-hero-art mission-hero-art"><div className="lp-art-grid" /><div className="mission-planet" aria-hidden="true"><span /><i /><b /></div><div className="mission-art-stars" aria-hidden="true">✦ <span>✳</span> ·</div>
         <div className="lp-art-card"><span>SCOPE</span><strong>KNOW<br />YOUR<br />POTENTIAL</strong><small>Student Competency &amp; Potential Evaluation</small></div>
-        <button ref={rocketRef} className="mission-rocket-button" type="button" onClick={replay} aria-label="Replay the SCOPE rocket mission"><span className="mission-rocket-trail" aria-hidden="true" /><img src="/assets/rocket.png" alt="" /></button>
+        <button ref={rocketRef} className="mission-rocket-button" type="button" onClick={replay} disabled={playing} aria-label="Replay the SCOPE rocket mission"><span className="mission-rocket-trail" aria-hidden="true" /><img src="/assets/rocket.png" alt="" /></button>
       </div>
     </section>
     <section className="lp-marquee" aria-label="SCOPE highlights"><div>DISCOVER <span>★</span> EXPLORE <span>★</span> THINK <span>★</span> GROW <span>★</span> YOUR LEARNING UNIVERSE <span>★</span></div></section>
