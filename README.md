@@ -26,6 +26,8 @@ Open the Vite URL. Use `/admin/` on the same local address for Django administra
 
 ### Admin accounts
 
+For the hosted preview, run `.\.venv\Scripts\python.exe create_hosted_admin.py` from the v1 directory. Paste the Neon **direct** connection URL into its hidden prompt, then choose the administrator username and password. The helper requires encrypted database transport and never saves the URL or credentials. It checks that the deployed database migrations are complete before opening Django's account creation prompt. Sign in at `/admin/` on the hosted address afterward.
+
 There is no shared/default admin password. Create the first administrator interactively from the project root with `python backend/manage.py createsuperuser` (use the project's virtual environment), then sign in at `/admin/` on the running SCOPE address. Django stores a password hash, so an existing password cannot be read back. Create another full administrator with the same command and a unique username. For a staff account with narrower access, create a user under **Authentication and Authorization → Users**, enable **Staff status**, and grant only the required model permissions or groups.
 
 On Windows, after dependencies are installed, run `powershell -ExecutionPolicy Bypass -File .\start-scope.ps1`. It invokes the project's `.venv\Scripts\python.exe` directly, so you do not need to activate the virtual environment first. It starts or reuses the backend and Vite processes. If the terminal is in a remote VS Code workspace, forward the printed Vite port from the **Ports** panel and open that forwarded URL; `127.0.0.1` in the workspace is not automatically the browser computer's loopback address.
