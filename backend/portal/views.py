@@ -11,6 +11,7 @@ import hashlib
 import logging
 import base64
 import re
+from email.utils import formataddr, parseaddr
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 from django.conf import settings
@@ -19,6 +20,7 @@ from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import send_mail
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_encode, urlsafe_base64_decode
+from django.utils.html import format_html
 from rest_framework import permissions, status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
@@ -235,7 +237,13 @@ def request_recovery(request):
         sent_sms = send_recovery_sms(profile.phone if profile else '', link)
         if not sent_sms and user.email and settings.SCOPE_MAIL_ENABLED:
             try:
-                send_mail('Reset your SCOPE password', f'Use this link to choose a new password: {link}\nIf you did not request this, ignore this message.', settings.DEFAULT_FROM_EMAIL, [user.email], fail_silently=False)
+                sender = formataddr(('SCOPE', parseaddr(settings.DEFAULT_FROM_EMAIL)[1]))
+                minutes = settings.PASSWORD_RESET_TIMEOUT // 60
+                body = f'Hi {user.username},\n\nReset the password for your SCOPE account: {user.username}\n\nUse this link to choose a new password: {link}\n\nThis link expires in {minutes} minutes and can be used once.\nIf you did not request this, ignore this message. Your password has not changed.\n\nSCOPE · Know your potential'
+                html = format_html('<div style="font-family:Arial,sans-serif;color:#111;max-width:520px;margin:auto;border:2px solid #111"><div style="background:#ffe500;padding:24px;font-weight:bold;font-size:26px">SCOPE</div><div style="padding:24px"><h1 style="font-size:24px">Reset your password</h1><p>Hi {},</p><p>You requested a password reset for your SCOPE account <strong>{}</strong>.</p><p style="margin:28px 0"><a href="{}" style="display:inline-block;background:#3157ff;color:white;padding:14px 20px;text-decoration:none;font-weight:bold">Choose a new password →</a></p><p>This link expires in {} minutes and works once.</p><p>If you did not request this, ignore this message. Your password has not changed.</p><p style="font-size:12px;color:#555">Button not opening? Copy this link into your browser:<br><a href="{}">{}</a></p></div></div>', user.username, user.username, link, minutes, link, link)
+                accepted = send_mail('Reset your SCOPE password', body, sender, [user.email], fail_silently=False, html_message=html)
+                if accepted != 1:
+                    logger.warning('Password recovery email provider did not accept a message')
             except Exception:
                 logger.exception('Password recovery email could not be sent')
     return Response({'message': 'If recovery is available, instructions will be sent by SMS or to the account email.'})

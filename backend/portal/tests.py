@@ -38,6 +38,10 @@ class PortalFlowTests(TestCase):
         missing = self.post('/api/recovery/request/', {'username': 'missing'})
         self.assertEqual(response.json(), missing.json())
         self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].from_email, 'SCOPE <noreply@localhost>')
+        self.assertIn('SCOPE account: recovery', mail.outbox[0].body)
+        self.assertIn('30 minutes', mail.outbox[0].body)
+        self.assertTrue(mail.outbox[0].alternatives)
         link = next(word for word in mail.outbox[0].body.split() if word.startswith('https://'))
         uid, token = link.rstrip('/').split('/')[-2:]
         payload = {'uid': uid, 'token': token, 'password': 'new-secure-password-942'}

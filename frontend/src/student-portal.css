@@ -1,4 +1,9 @@
 .student-space { width:min(1320px,calc(100% - 64px)); margin:26px auto 64px; }
+.student-signin-prompt { margin:24px 0 0; font-size:14px; line-height:1.6; }
+.student-signin-prompt a { display:inline-block; padding:8px 0; color:#173bc4; font-weight:850; text-underline-offset:4px; }
+.student-signin-prompt a.student-signin-button { margin-left:8px; padding:10px 14px; border:2px solid #111; background:#fff; box-shadow:3px 3px #111; text-decoration:none; font-size:12px; }
+.registration-signin { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px; padding:16px 20px; margin:20px 0; background:#fff; border:2px solid #111; font-size:14px; }
+.registration-signin .button { min-height:44px; }
 .student-space h1,.student-space h2,.student-space h3,.student-space p { overflow-wrap:anywhere; }
 .student-breadcrumb { display:flex; gap:10px; margin-bottom:20px; font-size:12px; color:#555; }
 .student-breadcrumb a { color:#3157ff; text-decoration:none; font-weight:800; }

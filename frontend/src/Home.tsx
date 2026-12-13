@@ -50,6 +50,7 @@ export default function Home() {
         <h1>YOUR NEXT<br />CHAPTER<br /><em className="lp-headline-em">STARTS <span className="lp-headline-here">HERE.</span></em></h1>
         <p className="lp-lead">Discover what you know, take on new challenges, and see how far curiosity can take you.</p>
         <div className="lp-actions"><Link className="lp-button lp-button-primary" to="/register">Create your profile <span>→</span></Link><a className="lp-button lp-button-secondary" href="#journey">Explore SCOPE <span>↓</span></a></div>
+        <p className="student-signin-prompt">Already have a profile? <Link className="student-signin-button" to="/login">Sign in to your portal →</Link></p>
       </div>
       <div className="lp-hero-art mission-hero-art"><div className="mission-art-background"><div className="lp-art-grid" /><div className="mission-planet" aria-hidden="true"><span /><i /><b /></div><div className="mission-art-stars" aria-hidden="true">✦ <span>✳</span> ·</div></div>
         <div className="lp-art-card"><span>SCOPE</span><strong>KNOW<br />YOUR<br />POTENTIAL</strong><small>Student Competency &amp; Potential Evaluation</small></div>
