@@ -36,17 +36,18 @@ export function useMissionFlight() {
       const y = box.top + art.clientTop + rocket.offsetTop
       const w = window.innerWidth
       const h = window.innerHeight
+      const sky = Math.max(80, h * .54 - rocket.offsetHeight)
       const at = (offset: number, left: number, top: number, angle: number, scale = 1): Keyframe => ({
         offset, transform: `translate3d(${left - x}px,${top - y}px,0) rotate(${angle}deg) scale(${scale})`, opacity: 1,
         easing: 'cubic-bezier(.4,0,.2,1)',
       })
       return [
-        at(0, -.3*w, .68*h, -18), at(.12, .2*w, .28*h, -22),
-        at(.25, .58*w, .22*h, 8), at(.32, .42*w, .43*h, 18),
-        at(.4, .62*w, .16*h, -20), at(.47, .68*w, .4*h, 10),
-        at(.57, .44*w, .19*h, -12), at(.67, .73*w, .24*h, -5),
-        at(.74, 1.16*w, .12*h, -16),
-        { ...at(.79, 1.16*w, .12*h, -16), opacity: 0 },
+        at(0, -.3*w, .75*sky, -18), at(.12, .2*w, .5*sky, -22),
+        at(.25, .58*w, .35*sky, 8), at(.32, .42*w, .8*sky, 18),
+        at(.4, .62*w, .25*sky, -20), at(.47, .68*w, .7*sky, 10),
+        at(.57, .44*w, .4*sky, -12), at(.67, .65*w, .5*sky, -5),
+        at(.74, 1.16*w, .25*sky, -16),
+        { ...at(.79, 1.16*w, .25*sky, -16), opacity: 0 },
         { ...at(.82, x + .25*w, y - .15*h, -12), opacity: 0 },
         at(.87, x + .14*w, y - .08*h, -8),
         at(.98, x, y, 0), { offset: 1, transform: 'none', opacity: 1 },

@@ -1,6 +1,7 @@
 import { useMissionFlight, MISSION_DURATION } from './useMissionFlight'
 import type { CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
+import { createPortal } from 'react-dom'
 
 const steps = [
   ['01', 'Create your profile', 'One profile for everything you discover on SCOPE.'],
@@ -18,12 +19,13 @@ const faqs = [
 export default function Home() {
   const { playing, running, run, rocketRef, replay, skip } = useMissionFlight()
   return <main className={`mission-home${playing ? ' mission-playing' : ''}${running ? ' mission-running' : ''}`} style={{ '--mission-duration': `${MISSION_DURATION}ms` } as CSSProperties}>
-    {playing && <div key={run} className="mission-film" role="region" aria-label="SCOPE mission introduction">
+    {playing && createPortal(<div key={run} className={`mission-film${running ? ' is-running' : ''}`} style={{ '--mission-duration': `${MISSION_DURATION}ms` } as CSSProperties} role="region" aria-label="SCOPE introduction">
       <button className="mission-film-skip" type="button" onClick={skip}>Skip intro <span>×</span></button>
       <div className="mission-backdrop" aria-hidden="true" />
       <div className="mission-stars" aria-hidden="true" />
-      <div className="mission-moon" aria-hidden="true"><span /><i /></div>
-      <div className="mission-launchpad" aria-hidden="true"><span>LAUNCH PAD 01</span><i /><i /><b /></div>
+      <div className="mission-scenery" aria-hidden="true">
+      <div className="mission-moon"><span /><i /></div>
+      <div className="mission-launchpad"><span>READY WHEN YOU ARE</span><i /><i /><b /></div>
       <div className="mission-orbital-world" aria-hidden="true"><i /><b /><span>NEW WORLDS AHEAD</span></div>
       <div className="mission-satellite" aria-hidden="true"><i /><span>&#10022;</span><i /></div>
       <div className="mission-discovery" aria-hidden="true"><span>?</span><span>&#9823;</span><span>&#10022;</span><span>&#127822;</span><i /></div>
@@ -31,16 +33,17 @@ export default function Home() {
       <div className="mission-asteroid mission-asteroid-two" aria-hidden="true" />
       <div className="mission-asteroid mission-asteroid-three" aria-hidden="true" />
       <div className="mission-nebula" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
+      </div>
       <div className="mission-scenes" aria-hidden="true">
-        <div><span>MISSION 01 / 05 · LIFT OFF</span><strong>EVERY JOURNEY<br />STARTS SOMEWHERE.</strong><p>Curiosity: ready for launch.</p></div>
-        <div><span>MISSION 02 / 05 · THE ORBITAL GARDEN</span><strong>A SMALL ROCKET.<br />SOME BIG IDEAS.</strong><p>New world spotted. Curiosity levels: ridiculous.</p></div>
-        <div><span>MISSION 03 / 05 · ASTEROID FIELD</span><strong>THINK FAST.<br />DODGE FASTER.</strong><p>A little challenge makes the journey fun.</p></div>
-        <div><span>MISSION 04 / 05 · THE COLOUR CURRENT</span><strong>TAKE THE<br />SCENIC ROUTE.</strong><p>Through rivers of stardust. No ordinary shortcuts.</p></div>
-        <div><span>MISSION 05 / 05 · THE DISCOVERY ARCHIPELAGO</span><strong>SO MANY WORLDS.<br />YOUR NEXT MOVE?</strong><p>Questions, challenges, and one very opinionated apple.</p></div>
+        <div><span>FOLLOW YOUR CURIOSITY</span><strong>BIG DISCOVERIES.<br />SMALL BEGINNINGS.</strong><p>Every question can take you somewhere new.</p></div>
+        <div><span>EXPLORE WHAT’S POSSIBLE</span><strong>A UNIVERSE<br />OF NEW IDEAS.</strong><p>There’s more to you than you already know.</p></div>
+        <div><span>GIVE YOUR MIND A CHALLENGE</span><strong>THINK. TRY.<br />SURPRISE YOURSELF.</strong><p>Quizzes and challenges to stretch your imagination.</p></div>
+        <div><span>FIND YOUR OWN WAY</span><strong>LET CURIOSITY<br />SET THE COURSE.</strong><p>Explore a little further. Discover a little more.</p></div>
+        <div><span>YOUR PROGRESS. YOUR STORY.</span><strong>EVERY ATTEMPT<br />TAKES YOU FORWARD.</strong><p>Collect points, build momentum, and make it yours.</p></div>
       </div>
       <div className="mission-final-card" aria-hidden="true"><p>WELCOME TO SCOPE</p><strong>YOUR CURIOSITY<br /><em>HAS A UNIVERSE.</em></strong><span>LET’S EXPLORE →</span></div>
-      <div className="mission-arrival-glow" aria-hidden="true" /><div className="mission-progress" aria-hidden="true"><span>MISSION IN PROGRESS</span><i /></div>
-    </div>}
+      <div className="mission-arrival-glow" aria-hidden="true" /><div className="mission-progress" aria-hidden="true"><span>YOUR UNIVERSE IS OPENING</span><i /></div>
+    </div>, document.body)}
     <section className="lp-hero mission-hero" id="top">
       <div className="lp-hero-copy mission-hero-copy">
         <p className="lp-eyebrow lp-scope-label"><span>SCOPE</span><strong>Student Competency &amp; Potential Evaluation</strong></p>
@@ -48,7 +51,7 @@ export default function Home() {
         <p className="lp-lead">Discover what you know, take on new challenges, and see how far curiosity can take you.</p>
         <div className="lp-actions"><Link className="lp-button lp-button-primary" to="/register">Create your profile <span>→</span></Link><a className="lp-button lp-button-secondary" href="#journey">Explore SCOPE <span>↓</span></a></div>
       </div>
-      <div className="lp-hero-art mission-hero-art"><div className="lp-art-grid" /><div className="mission-planet" aria-hidden="true"><span /><i /><b /></div><div className="mission-art-stars" aria-hidden="true">✦ <span>✳</span> ·</div>
+      <div className="lp-hero-art mission-hero-art"><div className="mission-art-background"><div className="lp-art-grid" /><div className="mission-planet" aria-hidden="true"><span /><i /><b /></div><div className="mission-art-stars" aria-hidden="true">✦ <span>✳</span> ·</div></div>
         <div className="lp-art-card"><span>SCOPE</span><strong>KNOW<br />YOUR<br />POTENTIAL</strong><small>Student Competency &amp; Potential Evaluation</small></div>
         <button ref={rocketRef} className="mission-rocket-button" type="button" onClick={replay} disabled={playing} aria-label="Replay the SCOPE rocket mission"><span className="mission-rocket-trail" aria-hidden="true" /><img src="/assets/rocket.png" alt="" /></button>
       </div>
