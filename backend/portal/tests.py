@@ -10,6 +10,25 @@ from django.core import mail
 from unittest.mock import patch
 
 class PortalFlowTests(TestCase):
+    def test_expired_reset_does_not_change_password_and_fresh_link_works(self):
+        from django.contrib.auth.tokens import default_token_generator
+        from django.utils.encoding import force_bytes
+        from django.utils.http import urlsafe_base64_encode
+        user = get_user_model().objects.create_user(username='expired-link', password='original-strong-pass-920')
+        uid = urlsafe_base64_encode(force_bytes(user.pk))
+        old_time = default_token_generator._now() - timedelta(minutes=31)
+        with patch.object(default_token_generator, '_now', return_value=old_time):
+            expired = default_token_generator.make_token(user)
+        payload = {'uid': uid, 'token': expired, 'password': 'replacement-strong-pass-981'}
+        response = self.post('/api/recovery/complete/', payload)
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()['code'], 'invalid_reset_link')
+        user.refresh_from_db()
+        self.assertTrue(user.check_password('original-strong-pass-920'))
+        payload['token'] = default_token_generator.make_token(user)
+        self.assertEqual(self.post('/api/recovery/complete/', payload).status_code, 200)
+        self.assertEqual(self.post('/api/recovery/complete/', payload).json()['code'], 'invalid_reset_link')
+
     @override_settings(SCOPE_PUBLIC_ORIGIN='https://scope.example', SCOPE_MAIL_ENABLED=True, EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
     @patch('portal.views.send_recovery_sms', return_value=False)
     def test_recovery_email_fallback_is_generic_and_link_single_use(self, sms):

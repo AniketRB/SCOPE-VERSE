@@ -250,9 +250,9 @@ def complete_recovery(request):
         try:
             user = User.objects.select_for_update().get(pk=force_str(urlsafe_base64_decode(str(request.data.get('uid', '')))))
         except (TypeError, ValueError, OverflowError, User.DoesNotExist, ValidationError):
-            return Response({'error': 'This reset link is invalid or expired.'}, status=400)
+            return Response({'error': 'This reset link is invalid, expired, or already used.', 'code': 'invalid_reset_link'}, status=400)
         if not user.is_active or not default_token_generator.check_token(user, str(request.data.get('token', ''))):
-            return Response({'error': 'This reset link is invalid or expired.'}, status=400)
+            return Response({'error': 'This reset link is invalid, expired, or already used.', 'code': 'invalid_reset_link'}, status=400)
         password = str(request.data.get('password', ''))
         try:
             validate_password(password, user)
