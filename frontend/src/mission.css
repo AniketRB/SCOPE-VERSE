@@ -71,7 +71,7 @@ body.mission-active { overflow:hidden; }
 .mission-final-card em { color:#3157ff; font-style:normal; }
 .mission-final-card>span { margin-top:30px; font-weight:900; letter-spacing:.1em; }
 .mission-arrival-glow { position:absolute; inset:0; background:linear-gradient(135deg,#ffe500,#ff7ab6 55%,#27c58f); animation:scope-arrival var(--mission-duration) linear both; }
-.mission-film .mission-progress { position:absolute; z-index:15; left:6%; bottom:4%; width:180px; color:#fff; font-size:9px; font-weight:900; letter-spacing:.12em; animation:scope-progress-exit var(--mission-duration) linear both; }
+.mission-film .mission-progress { position:absolute; z-index:15; left:6%; bottom:4%; width:180px; padding:10px; border:1px solid #ffffff30; background:#111a; box-shadow:none; color:#fff; font-size:9px; font-weight:900; letter-spacing:.12em; animation:scope-progress-exit var(--mission-duration) linear both; }
 .mission-film .mission-progress i { display:block; height:4px; margin-top:10px; background:#ffe500; transform-origin:left; animation:scope-progress var(--mission-duration) linear both; }
 .mission-playing:not(.mission-running) .mission-film * { animation-play-state:paused; }
 @keyframes scope-engine { to { transform:scaleX(.75); opacity:.7; } }
