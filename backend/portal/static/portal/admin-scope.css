@@ -30,3 +30,15 @@ body.scope-login{margin:0;min-height:100vh;background:linear-gradient(#1111110e 
 @media(max-width:700px){.scope-login #content{margin:30px auto 45px}.scope-login-tab{padding:24px 24px 0}.scope-login-body{padding:18px 24px 28px}}
 /* Django's searchable model sidebar belongs inside the signed-in admin, never at login. */
 .scope-login #nav-sidebar{display:none!important}.scope-login #main{margin-left:0!important}.scope-login #content-main{width:100%}
+/* Remove the navigation markup in the template and reset the shell's flex
+   offsets, including the collapsed sidebar toggle and responsive margins. */
+body.scope-login #container{display:flex;flex-direction:column;min-height:100svh}
+body.scope-login #header{flex:none;justify-content:center;min-height:80px}
+body.scope-login #main{display:grid;place-items:center;flex:1;min-height:calc(100svh - 80px);padding:32px 24px;box-sizing:border-box}
+body.scope-login #content-start{display:flex;justify-content:center;width:100%;padding:0;min-width:0}
+body.scope-login #content{width:min(100%,560px);margin:0;padding:0;box-sizing:border-box}
+body.scope-login #content>br.clear{display:none}
+body.scope-login #toggle-nav-sidebar{display:none!important}
+body.scope-login .scope-login-layout{width:100%;margin:0}
+body.scope-login .scope-login-field input:-webkit-autofill{-webkit-box-shadow:0 0 0 100px #fff inset;-webkit-text-fill-color:#111}
+@media(max-width:560px){body.scope-login #main{padding:28px 18px}}
