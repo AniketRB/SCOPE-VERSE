@@ -1,5 +1,5 @@
 # Free preview deployment only. Free compute sleeps, and Neon limits apply.
-# Use the paid render.yaml Blueprint for a live assessment service.
+# Use the paid render.production.yaml Blueprint for a live assessment service.
 services:
   - type: web
     name: scope-v1-preview
@@ -7,7 +7,7 @@ services:
     plan: free
     dockerfilePath: ./Dockerfile
     dockerContext: .
-    dockerCommand: 'sh -c "python manage.py migrate && gunicorn config.wsgi:application --bind 0.0.0.0:${PORT:-8000} --workers 1 --timeout 60"'
+    dockerCommand: 'sh -c "DATABASE_URL=${DATABASE_URL_UNPOOLED} python manage.py migrate && exec gunicorn config.wsgi:application --bind 0.0.0.0:${PORT:-8000} --workers 1 --timeout 60"'
     healthCheckPath: /api/health/
     autoDeploy: true
     envVars:
@@ -16,6 +16,8 @@ services:
       - key: DJANGO_SECRET_KEY
         generateValue: true
       - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_URL_UNPOOLED
         sync: false
       - key: SCOPE_TRUST_PROXY
         value: "true"
