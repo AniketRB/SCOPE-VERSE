@@ -16,7 +16,7 @@ const faqs = [
   ['Where are my results?', 'Your profile keeps your activity history and available results together.'],
 ]
 
-export default function Home() {
+export default function Home({signedIn=false}:{signedIn?:boolean}) {
   const { playing, running, run, rocketRef, replay, skip } = useMissionFlight()
   return <main className={`mission-home${playing ? ' mission-playing' : ''}${running ? ' mission-running' : ''}`} style={{ '--mission-duration': `${MISSION_DURATION}ms` } as CSSProperties}>
     {playing && createPortal(<div key={run} className={`mission-film${running ? ' is-running' : ''}`} style={{ '--mission-duration': `${MISSION_DURATION}ms` } as CSSProperties} role="region" aria-label="SCOPE introduction">
@@ -49,8 +49,8 @@ export default function Home() {
         <p className="lp-eyebrow lp-scope-label"><span>SCOPE</span><strong>Student Competency &amp; Potential Evaluation</strong></p>
         <h1>YOUR NEXT<br />CHAPTER<br /><em className="lp-headline-em">STARTS <span className="lp-headline-here">HERE.</span></em></h1>
         <p className="lp-lead">Discover what you know, take on new challenges, and see how far curiosity can take you.</p>
-        <div className="lp-actions"><Link className="lp-button lp-button-primary" to="/register">Create your profile <span>→</span></Link><a className="lp-button lp-button-secondary" href="#journey">Explore SCOPE <span>↓</span></a></div>
-        <p className="student-signin-prompt">Already have a profile? <Link className="student-signin-button" to="/login">Sign in to your portal →</Link></p>
+        <div className="lp-actions"><Link className="lp-button lp-button-primary" to={signedIn?'/portal':'/register'}>{signedIn?'Go to my universe':'Create your account'} <span>→</span></Link>{!signedIn&&<Link className="lp-button lp-button-secondary" to="/login">Sign in to your account <span>↗</span></Link>}</div>
+
       </div>
       <div className="lp-hero-art mission-hero-art"><div className="mission-art-background"><div className="lp-art-grid" /><div className="mission-planet" aria-hidden="true"><span /><i /><b /></div><div className="mission-art-stars" aria-hidden="true">✦ <span>✳</span> ·</div></div>
         <div className="lp-art-card"><span>SCOPE</span><strong>KNOW<br />YOUR<br />POTENTIAL</strong><small>Student Competency &amp; Potential Evaluation</small></div>

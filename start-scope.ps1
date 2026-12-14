@@ -8,6 +8,11 @@ $vite = Join-Path $frontend 'node_modules\vite\bin\vite.js'
 $viteLockDir = Join-Path $frontend 'node_modules\.vite\lock'
 $runDir = Join-Path $root '.run'
 
+function Test-ScopeBackend {
+    try { return (Invoke-RestMethod 'http://127.0.0.1:8000/api/health/' -TimeoutSec 2).ok -eq $true }
+    catch { return $false }
+}
+
 if (-not (Test-Path -LiteralPath $python)) { throw 'Python environment missing. Create .venv and install backend/requirements.txt first.' }
 if (-not (Test-Path -LiteralPath $vite)) { throw 'Frontend dependencies missing. Run npm install in the frontend folder first.' }
 New-Item -ItemType Directory -Path $runDir -Force | Out-Null
@@ -39,15 +44,16 @@ if (Test-Path -LiteralPath $viteLockDir) {
 if ($viteRecords.Count) {
     $existingVite = $viteRecords | Sort-Object @{ Expression = { ([uri]$_.Url).Port -ne 5173 } } | Select-Object -First 1
     $viteProcess = $existingVite.Process
-    $viteUrl = $existingVite.Url
+    # Avoid IPv6 localhost connection fallback exhausting the short readiness timeout.
+    $viteUrl = $existingVite.Url.Replace('localhost', '127.0.0.1')
     Remove-Item -LiteralPath (Join-Path $runDir 'vite.pid') -Force -ErrorAction SilentlyContinue
 }
 
 # Reuse an already-listening Django server on the API port, otherwise launch our own.
 $djangoListener = Get-NetTCPConnection -State Listen -LocalPort 8000 -ErrorAction SilentlyContinue | Select-Object -First 1
 $django = $null
-if (-not $djangoListener) {
-    $django = Start-Process -FilePath $python -ArgumentList @('manage.py', 'runserver', '127.0.0.1:8000', '--noreload') -WorkingDirectory $backend -WindowStyle Hidden -RedirectStandardOutput (Join-Path $runDir 'django.log') -RedirectStandardError (Join-Path $runDir 'django-error.log') -PassThru
+if (-not (Test-ScopeBackend)) {
+    $django = Start-Process -FilePath $python -ArgumentList @('manage.py', 'runserver', '127.0.0.1:8000') -WorkingDirectory $backend -WindowStyle Hidden -RedirectStandardOutput (Join-Path $runDir 'django.log') -RedirectStandardError (Join-Path $runDir 'django-error.log') -PassThru
     $django.Id | Set-Content -LiteralPath (Join-Path $runDir 'django.pid')
 } else {
     Remove-Item -LiteralPath (Join-Path $runDir 'django.pid') -Force -ErrorAction SilentlyContinue
@@ -77,17 +83,16 @@ if (-not $viteProcess) {
     $viteUrl = "http://127.0.0.1:$vitePort/"
 }
 
-$deadline = (Get-Date).AddSeconds(15)
-$djangoReady = [bool]$djangoListener
+$deadline = (Get-Date).AddSeconds(30)
+$djangoReady = Test-ScopeBackend
 $vitePort = ([uri]$viteUrl).Port
 $viteReady = $false
 do {
     if (-not $djangoReady) {
-        $djangoReady = [bool](Get-NetTCPConnection -State Listen -LocalPort 8000 -ErrorAction SilentlyContinue | Where-Object OwningProcess -eq $django.Id)
+        $djangoReady = Test-ScopeBackend
     }
-    $viteReady = [bool](Get-NetTCPConnection -State Listen -LocalPort $vitePort -ErrorAction SilentlyContinue)
+    try { $viteReady = (Invoke-WebRequest $viteUrl -UseBasicParsing -TimeoutSec 2).StatusCode -eq 200 } catch { $viteReady = $false }
     if ($djangoReady -and $viteReady) { break }
-    if (($django -and $django.HasExited) -or ($startedVite -and $viteProcess.HasExited)) { break }
     Start-Sleep -Seconds 1
 } while ((Get-Date) -lt $deadline)
 
@@ -97,6 +102,6 @@ if (-not $djangoReady -or -not $viteReady) {
 }
 
 Write-Output "SCOPE is running at $viteUrl"
-Write-Output "Django admin: $($viteUrl.TrimEnd('/'))/admin/"
+Write-Output "Mission Control: $($viteUrl.TrimEnd('/'))/admin/"
 if ($viteUrl -match 'localhost|127\.0\.0\.1') { Write-Output "If this browser is outside the VS Code workspace, forward Vite port $vitePort in the Ports panel and open its forwarded address." }
 Write-Output 'Run .\stop-scope.ps1 to stop services started by this script.'

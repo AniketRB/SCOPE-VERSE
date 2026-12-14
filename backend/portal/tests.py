@@ -75,7 +75,7 @@ class PortalFlowTests(TestCase):
         self.assertEqual(self.post('/api/profile/', {'age': '14', 'school': '', 'level': ''}).status_code, 200)
         self.assertEqual(self.post(f'/api/activities/{activity.id}/start/', {}).status_code, 200)
     def test_admin_login_uses_scope_layout_and_keeps_login_fields(self):
-        response = self.client.get('/admin/login/')
+        response = self.client.get('/django-admin/login/')
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'scope-login-card')
         self.assertContains(response, 'name="username"')
@@ -84,8 +84,8 @@ class PortalFlowTests(TestCase):
     def test_admin_login_limits_repeated_attempts(self):
         client = Client()
         for _ in range(8):
-            self.assertEqual(client.post('/admin/login/', {'username': 'admin', 'password': 'wrong'}).status_code, 200)
-        self.assertEqual(client.post('/admin/login/', {'username': 'admin', 'password': 'wrong'}).status_code, 429)
+            self.assertEqual(client.post('/django-admin/login/', {'username': 'admin', 'password': 'wrong'}).status_code, 200)
+        self.assertEqual(client.post('/django-admin/login/', {'username': 'admin', 'password': 'wrong'}).status_code, 429)
     def test_expired_quiz_is_finalized_once_from_saved_answers(self):
         user = get_user_model().objects.create_user(username='timeout', password='secure-student-pass-920')
         Profile.objects.create(user=user, full_name='Timeout', phone='9876543210')
@@ -199,8 +199,8 @@ class PortalFlowTests(TestCase):
         activity = Activity.objects.create(title='Science', kind='quiz')
         attempt = Attempt.objects.create(student=student, activity=activity, school_snapshot='School A', level_snapshot='5th')
         self.client.force_login(staff)
-        token = self.client.get('/admin/').cookies['csrftoken'].value
-        response = self.client.post('/admin/portal/attempt/', {'action': 'export_xlsx', '_selected_action': [attempt.pk]}, HTTP_X_CSRFTOKEN=token)
+        token = self.client.get('/django-admin/').cookies['csrftoken'].value
+        response = self.client.post('/django-admin/portal/attempt/', {'action': 'export_xlsx', '_selected_action': [attempt.pk]}, HTTP_X_CSRFTOKEN=token)
         self.assertEqual(response.status_code, 200)
         sheet = load_workbook(BytesIO(response.content)).active
         self.assertEqual(sheet['B2'].value, '=NotAFormula')
