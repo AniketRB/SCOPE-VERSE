@@ -1,0 +1,61 @@
+import {useId,type ReactNode} from 'react'
+import type {AvatarDesign,PlanetDesign,Placement} from './world-state'
+
+export function AvatarArtwork({design:d}:{design:AvatarDesign}){
+ const hair=d.hair!=='none';const helmet=d.headgear==='helmet'
+ return <svg className={'explorer-avatar frame-'+d.frame} viewBox="0 0 240 260" role="img" aria-label={`Your custom explorer: ${d.body}, ${d.hair} hair, ${d.expression} expression, ${d.headgear}`}>
+ {d.frame==='hexagon'?<path d="M120 3L235 67V197L120 257L5 197V67Z" fill={d.background}/>:<rect x="5" y="5" width="230" height="250" rx={d.frame==='circle'?110:18} fill={d.background}/>}
+ {d.backpack&&<rect x="38" y="153" width="164" height="88" rx="23" fill={d.trim} stroke="#15213a" strokeWidth="5"/>}
+ <path d="M47 248V215Q48 172 89 171H151Q192 172 193 215V248Z" fill={d.suit} stroke="#15213a" strokeWidth="5"/>
+ <path d="M49 216H78M164 216H191M82 180L96 203H144L159 180" fill="none" stroke={d.trim} strokeWidth="12"/>
+ {d.body==='hoodie'?<><path d="M82 176Q120 208 158 176L145 220H95Z" fill={d.trim}/><path d="M98 202V231M142 202V231" stroke="#15213a" strokeWidth="3"/></>:d.body==='robot'?<><rect x="88" y="201" width="64" height="37" rx="7" fill={d.trim} stroke="#15213a" strokeWidth="3"/><circle cx="104" cy="218" r="5" fill={d.visor}/><path d="M117 214H138M117 223H132" stroke="#15213a" strokeWidth="4"/></>:<><path d="M120 192V246" stroke="#15213a" strokeWidth="4"/><rect x="137" y="211" width="30" height="22" rx="4" fill={d.trim} stroke="#15213a" strokeWidth="3"/></>}
+ {d.hair==='ponytail'&&<path d="M168 61Q222 59 195 143L168 139Z" fill={d.hair_color} stroke="#15213a" strokeWidth="4"/>}
+ {helmet&&<ellipse cx="120" cy="100" rx="87" ry="91" fill={d.trim} stroke="#15213a" strokeWidth="5"/>}
+ <ellipse cx="120" cy="105" rx={d.face==='round'?69:d.face==='long'?57:64} ry={d.face==='round'?69:d.face==='long'?80:76} fill={d.skin} stroke="#15213a" strokeWidth="4"/>
+ {d.hair==='bun'&&<circle cx="120" cy="28" r="28" fill={d.hair_color} stroke="#15213a" strokeWidth="4"/>}
+ {d.hair==='braids'&&[54,180].map(x=><g key={x}>{[95,115,135,155].map(y=><ellipse key={y} cx={x} cy={y} rx="12" ry="14" fill={d.hair_color} stroke="#15213a" strokeWidth="3"/>)}<path d={`M${x-8} 167h16`} stroke={d.trim} strokeWidth="6"/></g>)}
+ {d.hair==='bob'&&<path d="M56 114Q31 26 112 24Q198 16 184 144L163 149L164 82Q123 92 96 59L75 94L74 147L53 144Z" fill={d.hair_color} stroke="#15213a" strokeWidth="4"/>}
+ {hair&&d.hair!=='bob'&&<path d={d.hair==='curly'?'M57 91Q33 70 53 56Q43 28 73 28Q84 3 111 22Q137 0 156 23Q187 17 185 49Q207 68 183 91L165 70L149 54L133 69L114 51L97 71L79 62Z':'M56 88Q46 30 100 26Q170 7 184 69L164 82L145 53L120 67L93 59L74 91Z'} fill={d.hair_color} stroke="#15213a" strokeWidth="4"/>}
+ <ellipse cx="96" cy="110" rx="8" ry="10" fill="#fff"/>{d.expression!=='wink'&&<ellipse cx="144" cy="110" rx="8" ry="10" fill="#fff"/>}
+ {d.expression==='wink'?<><ellipse cx="96" cy="110" rx="5" ry="7" fill={d.eye_color}/><path d="M136 110L146 110" stroke="#15213a" strokeWidth="4" strokeLinecap="round"/></>:<><ellipse cx="96" cy="110" rx="5" ry="7" fill={d.eye_color}/><ellipse cx="144" cy="110" rx="5" ry="7" fill={d.eye_color}/></>}
+ {d.freckles&&[79,87,95,145,153,161].map((x,i)=><circle key={x} cx={x} cy={130+i%2*4} r="1.5" fill="#7a4537"/>)}
+ {d.expression==='curious'&&<path d="M86 93L105 87M135 90L151 96" fill="none" stroke="#15213a" strokeWidth="4" strokeLinecap="round"/>}
+ <path d="M118 117L114 131H124" stroke="#15213a" fill="none" strokeOpacity=".35" strokeWidth="3"/>
+ {d.expression==='happy'||d.expression==='wink'?<path d="M103 143Q120 162 138 143" stroke="#15213a" fill="#fff" strokeWidth="3"/>:d.expression==='curious'?<ellipse cx="121" cy="149" rx="6" ry="7" fill="#15213a"/>:<path d="M109 148H133" stroke="#15213a" strokeWidth="3" strokeLinecap="round"/>}
+ <ellipse cx="81" cy="132" rx="9" ry="5" fill="#ee718b" opacity=".4"/><ellipse cx="158" cy="132" rx="9" ry="5" fill="#ee718b" opacity=".4"/>
+ {d.accessory==='glasses'&&<g fill="none" stroke="#15213a" strokeWidth="4"><rect x="75" y="99" width="35" height="25" rx="10"/><rect x="130" y="99" width="35" height="25" rx="10"/><path d="M110 108H130"/></g>}
+ {d.accessory==='earrings'&&<g fill={d.trim} stroke="#15213a" strokeWidth="2"><circle cx="56" cy="131" r="7"/><circle cx="184" cy="131" r="7"/></g>}
+ {d.accessory==='star'&&<path d="M158 73L163 83L174 85L166 92L167 103L158 97L148 102L150 91L142 84L154 82Z" fill={d.trim} stroke="#15213a" strokeWidth="2"/>}
+ {helmet&&<><ellipse cx="120" cy="104" rx="73" ry="80" fill={d.visor} opacity=".16" stroke="#15213a" strokeWidth="5"/><path d="M63 76Q71 39 101 36" fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round" opacity=".7"/><rect x="31" y="86" width="20" height="42" rx="7" fill={d.suit} stroke="#15213a" strokeWidth="4"/><rect x="189" y="86" width="20" height="42" rx="7" fill={d.suit} stroke="#15213a" strokeWidth="4"/></>}
+ {d.headgear==='cap'&&<path d="M58 72Q59 9 121 13Q174 9 183 64L204 75H120L91 58L91 74Z" fill={d.suit} stroke="#15213a" strokeWidth="4"/>}
+ {d.headgear==='antenna'&&<><path d="M88 40L79 17M152 40L161 17" stroke="#15213a" strokeWidth="4"/><circle cx="77" cy="15" r="9" fill={d.trim} stroke="#15213a" strokeWidth="3"/><circle cx="163" cy="15" r="9" fill={d.trim} stroke="#15213a" strokeWidth="3"/></>}
+ {d.headgear==='headphones'&&<><path d="M48 101Q39 19 120 19Q201 19 192 101" fill="none" stroke={d.suit} strokeWidth="13"/><rect x="38" y="84" width="21" height="43" rx="9" fill={d.trim} stroke="#15213a" strokeWidth="4"/><rect x="181" y="84" width="21" height="43" rx="9" fill={d.trim} stroke="#15213a" strokeWidth="4"/></>}
+ <text x="104" y="237" textAnchor="middle" fontSize="20" fill={d.trim}>{({star:'✦',apple:'●',planet:'◒',lightning:'ϟ'} as Record<string,string>)[d.badge]}</text>
+ </svg>
+}
+
+export function Decoration({item,tint}:{item:string;tint:string}){return <svg viewBox="0 0 64 72" aria-hidden="true" className="decoration-art"><g stroke="#17233b" strokeWidth="2.8" strokeLinejoin="round" strokeLinecap="round">
+ {item==='flag'?<><path d="M20 65V8" fill="none"/><path d="M22 9Q37 2 51 11V35Q36 26 22 33Z" fill={tint}/><circle cx="20" cy="6" r="3" fill="#ffe500"/></>:item==='tree'?<><path d="M30 66V32" strokeWidth="6"/><path d="M29 42L18 30M31 48L44 34"/><path d="M11 37Q0 21 17 18Q11 3 30 4Q51 0 48 19Q67 19 55 37Q44 48 30 39Q18 48 11 37Z" fill={tint}/><circle cx="19" cy="24" r="4" fill="#ff6f95"/><circle cx="43" cy="28" r="4" fill="#ff6f95"/></>:item==='rock'?<path d="M8 59L15 32L31 20L49 32L57 58L35 65Z" fill={tint}/>:item==='crystal'?<><path d="M14 61L7 34L20 20L30 37L27 64Z" fill={tint}/><path d="M28 63L23 18L36 3L47 20L44 63Z" fill={tint}/><path d="M43 64L41 39L52 24L61 40L55 63Z" fill={tint}/><path d="M36 5V60M10 35L22 54" stroke="#fff" strokeOpacity=".6"/></>:item==='flower'?<><path d="M32 67V32M32 59Q5 58 16 45Q28 45 32 59M32 53Q58 52 49 40Q37 40 32 53" fill="#8edab2"/><path d="M25 11Q30-3 39 11Q57 5 53 25Q67 33 49 41Q44 57 30 45Q10 53 12 35Q-4 24 14 19Q12 6 25 11Z" fill={tint}/><circle cx="32" cy="28" r="10" fill="#ffe500"/></>:item==='mushroom'?<><path d="M25 40L22 67H43L38 40Z" fill="#fff3cf"/><path d="M3 40Q8 3 33 5Q55 5 61 40Z" fill={tint}/><circle cx="24" cy="22" r="5" fill="#fff"/><circle cx="44" cy="31" r="4" fill="#fff"/></>:item==='beacon'?<><path d="M24 65L27 31H37L41 65Z" fill={tint}/><circle cx="32" cy="23" r="11" fill="#ffe500"/><path d="M10 20L3 18M54 20L61 18M32 7V1"/></>:item==='habitat'?<><rect x="8" y="27" width="48" height="38" rx="5" fill={tint}/><path d="M4 29L32 8L60 29Z" fill="#ffe500"/><rect x="26" y="44" width="13" height="21" fill="#253c72"/><rect x="14" y="36" width="9" height="9" fill="#c4f7f0"/><rect x="42" y="36" width="9" height="9" fill="#c4f7f0"/></>:item==='observatory'?<><rect x="11" y="37" width="44" height="29" fill={tint}/><path d="M8 38Q9 13 32 13Q56 13 58 38Z" fill="#bdeff3"/><path d="M30 13V37"/><path d="M31 19L44 2L52 8L40 25Z" fill={tint}/><rect x="24" y="50" width="14" height="16" fill="#253c72"/></>:<><path d="M28 20L40 29L31 48L19 39Z" fill={tint}/><path d="M20 22L8 13L1 29L14 38ZM44 31L58 40L50 56L37 47Z" fill="#ffe500"/><path d="M32 49L38 65M32 19L38 8" fill="none"/><circle cx="38" cy="7" r="4" fill={tint}/></>}
+ </g></svg>}
+
+function noise(seed:number,index:number){const n=Math.sin(seed*17+index*73.13)*43758.5453;return n-Math.floor(n)}
+export function PlanetArtwork({design:d,placements,children}:{design:PlanetDesign;placements:Placement[];children?:ReactNode}){
+ const ident=useId().replaceAll(':','');const r=d.size
+ return <div className="cosmos-art" style={{background:d.sky}}><svg viewBox="0 0 600 440" role="img" aria-label={`${d.biome} planet with ${d.moons} moons and ${placements.length} objects`}>
+ <defs><clipPath id={'globe-'+ident}><circle cx="300" cy="221" r={r}/></clipPath><radialGradient id={'shade-'+ident} cx="30%" cy="25%" r="85%"><stop offset="20%" stopColor="#fff" stopOpacity=".08"/><stop offset="100%" stopColor="#081329" stopOpacity=".48"/></radialGradient></defs>
+ {Array.from({length:d.stars},(_,i)=><circle key={'star'+i} cx={noise(42,i)*600} cy={noise(51,i)*440} r={i%7===0?1.6:.8} fill={i%5===0?'#ffe500':'#fff'} opacity={.3+noise(1,i)*.6}/>)}
+ {d.weather==='aurora'&&<g fill="none" stroke={d.atmosphere} opacity=".28">{[0,1,2].map(i=><path key={i} d={`M-20 ${80+i*20}Q110 ${10+i*12} 220 ${75+i*14}T620 ${40+i*20}`} strokeWidth={12-i*2}/>)}</g>}
+ {d.weather==='meteors'&&<g stroke={d.ring_color} strokeWidth="2" opacity=".7"><path d="M80 20L155 72M465 34L525 75M17 292L66 323"/><circle cx="155" cy="72" r="2" fill="#fff"/><circle cx="525" cy="75" r="2" fill="#fff"/></g>}
+ <circle cx="300" cy="221" r={r+d.glow/2} fill={d.atmosphere} opacity=".14"/><circle cx="300" cy="221" r={r+d.glow/4} fill={d.atmosphere} opacity=".22"/>
+ {Array.from({length:d.moons},(_,i)=><g key={'moon'+i}><circle cx={[94,510,470][i]} cy={[95,115,343][i]} r={[23,16,11][i]} fill={d.land} stroke="#17233b" strokeWidth="3"/><circle cx={[88,505,467][i]} cy={[90,110,340][i]} r={[5,4,3][i]} fill={d.detail} opacity=".4"/></g>)}
+ {d.rings&&<ellipse cx="300" cy="221" rx={r+78} ry="48" transform={`rotate(${d.ring_tilt} 300 221)`} fill="none" stroke={d.ring_color} strokeWidth="13" opacity=".7"/>}
+ {d.rings&&d.ring_style==='double'&&<ellipse cx="300" cy="221" rx={r+96} ry="57" transform={`rotate(${d.ring_tilt} 300 221)`} fill="none" stroke={d.ring_color} strokeWidth="3" opacity=".7"/>}
+ <circle cx="306" cy="232" r={r} fill="#080c23" opacity=".55"/>
+ <circle cx="300" cy="221" r={r} fill={d.ocean} stroke="#17233b" strokeWidth="4"/>
+ <g clipPath={`url(#globe-${ident})`}><g transform={`rotate(${d.rotation} 300 221)`}>
+ {d.biome==='bands'?Array.from({length:8},(_,i)=><path key={i} d={`M110 ${100+i*38}Q290 ${45+i*38} 490 ${110+i*38}`} stroke={i%2?d.detail:d.land} strokeWidth={18+noise(d.seed,i)*20} fill="none"/>):d.biome==='craters'?Array.from({length:18},(_,i)=>{const x=165+noise(d.seed,i)*270,y=80+noise(d.seed+10,i)*285,rad=6+noise(d.seed+1,i)*25;return <g key={i}><circle cx={x} cy={y} r={rad} fill={d.land} stroke={d.detail} strokeWidth="3"/><circle cx={x+3} cy={y+3} r={rad*.65} fill={d.detail} opacity=".35"/></g>}):d.biome==='crystal'?Array.from({length:16},(_,i)=>{const x=160+noise(d.seed,i)*280,y=80+noise(d.seed+10,i)*280;return <path key={i} d={`M${x} ${y-24}l20 30-20 12-18-22Z`} fill={i%2?d.land:d.detail} opacity=".8" stroke={d.detail} strokeWidth="2"/>}):Array.from({length:d.biome==='archipelago'?17:7},(_,i)=>{const x=170+noise(d.seed,i)*255,y=93+noise(d.seed+10,i)*250,s=d.biome==='archipelago'?13+noise(d.seed+2,i)*15:30+noise(d.seed+2,i)*34;return <path key={i} d={`M${x-s} ${y}q${-s*.5} ${-s} ${s} ${-s*.8}q${s} ${-s*.4} ${s*.9} ${s*.8}q${s*.5} ${s} ${-s*.9} ${s*.9}q${-s} ${s*.3} ${-s} ${-s*.9}Z`} fill={d.land}/>})}
+ {Array.from({length:d.clouds},(_,i)=>{const x=180+noise(d.seed+20,i)*240,y=110+noise(d.seed+40,i)*220;return <path key={'cloud'+i} d={`M${x} ${y}q10-14 24-6q17-16 30 1q25-3 28 14H${x}Z`} fill={d.cloud_color} opacity=".65"/>})}
+ </g><circle cx="300" cy="221" r={r} fill={`url(#shade-${ident})`}/></g>
+ {d.rings&&<path d={`M${300-r-78} 221a${r+78} 48 0 0 0 ${2*(r+78)} 0`} transform={`rotate(${d.ring_tilt} 300 221)`} fill="none" stroke={d.ring_color} strokeWidth="11" strokeDasharray={d.ring_style==='dashed'?'16 9':undefined}/>}
+ </svg>{children}</div>
+}

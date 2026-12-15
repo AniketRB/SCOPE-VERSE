@@ -29,6 +29,10 @@ from .models import Activity, Answer, AppleAward, Attempt, DraftAnswer, Platform
 User = get_user_model()
 logger = logging.getLogger(__name__)
 
+class StudentAccount(permissions.BasePermission):
+    def has_permission(self, request, view):
+        return request.user.is_authenticated and not request.user.is_staff and hasattr(request.user, 'profile')
+
 def csrf_failure(request, reason=''):
     """Keep API security failures machine-readable; retain Django's admin error page."""
     if request.path.startswith('/api/'):
@@ -218,6 +222,8 @@ def sign_in(request):
     user = authenticate(request, username=request.data.get('username',''), password=request.data.get('password',''))
     if user is None or (not user.is_staff and not hasattr(user, 'profile')):
         return Response({'error':'Incorrect username or password.'}, status=400)
+    if user.is_staff:
+        return Response({'error':'This is an administrator account. Sign in at /admin/ to open Mission Control.'}, status=403)
     login(request, user)
     return Response({'user': details(user), 'csrfToken': get_token(request)})
 
@@ -276,6 +282,7 @@ def sign_out(request):
     return Response({'ok': True, 'csrfToken': get_token(request)})
 
 @api_view(['POST'])
+@permission_classes([StudentAccount])
 def update_profile(request):
     profile = getattr(request.user, 'profile', None)
     if profile is None:
@@ -294,6 +301,7 @@ def update_profile(request):
     return Response({'user': details(request.user)})
 
 @api_view(['GET'])
+@permission_classes([StudentAccount])
 def catalog(request):
     now = timezone.now()
     activities = visible_activities(request.user).order_by('-created_at')
@@ -305,6 +313,7 @@ def catalog(request):
     return Response(data)
 
 @api_view(['POST'])
+@permission_classes([StudentAccount])
 def start(request, activity_id):
     if not hasattr(request.user, 'profile'):
         return Response({'error':'A student profile is required.'}, status=403)
@@ -316,12 +325,17 @@ def start(request, activity_id):
     if not a.questions.exists():
         return Response({'error':'This activity is not ready yet.'}, status=409)
     with transaction.atomic():
+        a = Activity.objects.select_for_update().get(pk=a.pk)
+        now = timezone.now()
+        if not a.published or a.hidden or (a.opens_at and now < a.opens_at) or (a.closes_at and now >= a.closes_at) or not a.questions.exists():
+            return Response({'error':'Activity is not currently available.'}, status=409)
         attempt, _ = Attempt.objects.get_or_create(student=request.user, activity=a, defaults={'school_snapshot':request.user.profile.school, 'level_snapshot':request.user.profile.level})
     if attempt.submitted_at:
         return Response({'error':'You have already submitted this activity.'}, status=409)
     return Response({'attempt_id':attempt.pk, 'title':a.title, 'started_at':attempt.started_at, 'duration_minutes':a.duration_minutes, 'closes_at':a.closes_at, 'saved_answers':{str(d.question_id):d.choice for d in attempt.draft_answers.all()}, 'questions':[{'id':q.id,'prompt':q.prompt,'choices':q.choices} for q in a.questions.all()]})
 
 @api_view(['POST'])
+@permission_classes([StudentAccount])
 def save_draft(request, attempt_id):
     from datetime import timedelta
     with transaction.atomic():
@@ -342,6 +356,7 @@ def save_draft(request, attempt_id):
     return Response({'saved': True})
 
 @api_view(['POST'])
+@permission_classes([StudentAccount])
 def submit(request, attempt_id):
     finalize_expired_attempts(request.user)
     with transaction.atomic():
@@ -386,6 +401,7 @@ def submit(request, attempt_id):
     return Response({'submitted':True, 'apple_earned':apple_earned, 'result_available':not a.reveal_at or now >= a.reveal_at})
 
 @api_view(['GET'])
+@permission_classes([StudentAccount])
 def history(request):
     finalize_expired_attempts(request.user)
     now=timezone.now()
@@ -396,6 +412,7 @@ def history(request):
     return Response(result)
 
 @api_view(['GET'])
+@permission_classes([StudentAccount])
 def result_detail(request, attempt_id):
     attempt = Attempt.objects.filter(pk=attempt_id, student=request.user, submitted_at__isnull=False).select_related('activity').first()
     if not attempt:

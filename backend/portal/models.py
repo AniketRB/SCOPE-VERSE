@@ -2,6 +2,18 @@ from django.conf import settings
 from django.db import models
 from django.core.exceptions import ValidationError
 
+def default_unlocks():
+    return {'tree': 10, 'observatory': 30, 'satellite': 60, 'habitat': 100}
+
+class ExplorerWorld(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='world')
+    name = models.CharField(max_length=40, default='My little universe')
+    palette = models.CharField(max_length=16, default='mint')
+    avatar = models.CharField(max_length=16, default='astronaut')
+    placements = models.JSONField(default=list)
+    unlocked = models.JSONField(default=list)
+    customization = models.JSONField(default=dict, blank=True)
+
 class Profile(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='profile')
     full_name = models.CharField(max_length=120)
@@ -12,6 +24,7 @@ class Profile(models.Model):
 
 class PlatformSettings(models.Model):
     age_filter_enabled = models.BooleanField(default=False, help_text='Restrict age-labelled activities to matching profiles.')
+    planet_unlocks = models.JSONField(default=default_unlocks)
     def save(self, *args, **kwargs):
         self.pk = 1
         super().save(*args, **kwargs)

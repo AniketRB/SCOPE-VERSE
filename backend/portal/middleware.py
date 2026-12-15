@@ -7,7 +7,7 @@ class AdminLoginThrottle:
         self.get_response = get_response
 
     def __call__(self, request):
-        if request.method == 'POST' and request.path == '/admin/login/':
+        if request.method == 'POST' and request.path == '/django-admin/login/':
             from .views import allow_attempt
             ip = request.META.get('REMOTE_ADDR', 'unknown')
             username = request.POST.get('username', '').strip()[:150]
