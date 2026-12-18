@@ -1,9 +1,12 @@
 from datetime import timedelta
+from decimal import Decimal
 from django.contrib.auth import get_user_model
+from django.conf import settings
 from django.test import TestCase, Client, override_settings
 from django.utils import timezone
 from .models import Activity, Answer, AppleAward, DraftAnswer, PlatformSettings, Question, Profile, Attempt, PointsEntry
-from .views import challenge_momentum, finalize_expired_attempts
+from .views import challenge_momentum, details, finalize_expired_attempts, momentum_profile
+from .views import _effort_factor, _momentum_index, _momentum_state
 from io import BytesIO
 from openpyxl import load_workbook
 from django.core import mail
@@ -239,3 +242,281 @@ class PortalFlowTests(TestCase):
             self.assertEqual(result.json()['apple_earned'], index == 1)
         self.assertEqual(AppleAward.objects.filter(student=user).count(),1)
         self.assertEqual(self.client.get('/api/session/').json()['user']['apples'],1)
+
+
+class MomentumProfileTests(TestCase):
+    def setUp(self):
+        self.now = timezone.now()
+        self.user = self.make_student('momentum-student')
+
+    def make_student(self, username):
+        user = get_user_model().objects.create_user(
+            username=username,
+            password='secure-student-pass-920',
+            date_joined=self.now - timedelta(days=30),
+        )
+        Profile.objects.create(user=user, full_name=username, phone='9876543210')
+        return user
+
+    def create_opportunity(self, outcome, close_delta, *, user=None, opens_delta=None, published=True, hidden=False):
+        user = user or self.user
+        closes_at = self.now + close_delta
+        opens_at = self.now + opens_delta if opens_delta is not None else closes_at - timedelta(hours=1)
+        activity = Activity.objects.create(
+            title=f'Challenge {Activity.objects.count() + 1}',
+            kind=Activity.CHALLENGE,
+            published=published,
+            hidden=hidden,
+            opens_at=opens_at,
+            closes_at=closes_at,
+            reveal_at=closes_at,
+            duration_minutes=30,
+        )
+        question = None
+        attempt = None
+        if outcome in ('completed', 'incomplete', 'draft'):
+            question = Question.objects.create(
+                activity=activity,
+                prompt='Choose an observation.',
+                choices=['A', 'B', 'C', 'D'],
+                correct_choice=0,
+            )
+            submitted_at = closes_at - timedelta(minutes=5) if closes_at <= self.now else self.now - timedelta(minutes=1)
+            attempt = Attempt.objects.create(
+                activity=activity,
+                student=user,
+                submitted_at=submitted_at if outcome == 'completed' else None,
+                score=1 if outcome == 'completed' else None,
+                total=1 if outcome == 'completed' else None,
+            )
+            started_at = submitted_at - timedelta(minutes=10) if outcome == 'completed' else self.now - timedelta(minutes=5)
+            Attempt.objects.filter(pk=attempt.pk).update(started_at=started_at)
+            if outcome == 'completed':
+                Answer.objects.create(attempt=attempt, question=question, choice=0)
+            elif outcome == 'draft':
+                DraftAnswer.objects.create(attempt=attempt, question=question, choice=0)
+        return activity, attempt, question
+
+    def profile(self, user=None):
+        with patch('portal.views.timezone.now', return_value=self.now):
+            return momentum_profile(user or self.user)
+
+    def test_zero_completed_opportunities_returns_zero_profile(self):
+        profile = self.profile()
+        self.assertEqual(profile['momentum_index'], 0)
+        self.assertEqual(profile['effort_count'], 0)
+        self.assertEqual(profile['total_completed'], 0)
+        self.assertEqual(profile['state'], 'ZERO')
+        self.assertEqual(profile['trend'], 'STABLE')
+        self.assertIsNone(profile['trend_updated_at'])
+
+    def test_one_success_uses_half_saturation_and_rises_from_zero(self):
+        activity, attempt, _ = self.create_opportunity('completed', timedelta(days=-1))
+        profile = self.profile()
+        self.assertEqual(profile['effort_count'], 1)
+        self.assertEqual(profile['momentum_index'], 17)
+        self.assertAlmostEqual(profile['effort_factor'], 1 / 6)
+        self.assertEqual(profile['participation_velocity'], 1.0)
+        self.assertEqual(profile['state'], 'LOW')
+        self.assertEqual(profile['trend'], 'RISING')
+        self.assertEqual(profile['trend_updated_at'], attempt.submitted_at)
+        self.assertEqual(profile['current_streak'], 1)
+        self.assertEqual(profile['longest_streak'], 1)
+        self.assertEqual(profile['total_completed'], 1)
+
+    def test_multiple_successes_reach_steady_and_duplicate_answers_count_once(self):
+        for days_ago in range(5, 0, -1):
+            activity, attempt, question = self.create_opportunity('completed', timedelta(days=-days_ago))
+            extra = Question.objects.create(activity=activity, prompt='Second observation?', choices=['A','B','C','D'], correct_choice=0)
+            Answer.objects.create(attempt=attempt, question=extra, choice=0)
+        profile = self.profile()
+        self.assertEqual(profile['effort_count'], 5)
+        self.assertEqual(profile['recent_completed'], 5)
+        self.assertEqual(profile['recent_resolved'], 5)
+        self.assertEqual(profile['momentum_index'], 50)
+        self.assertEqual(profile['state'], 'STEADY')
+        self.assertEqual(profile['current_streak'], 5)
+        self.assertEqual(profile['longest_streak'], 5)
+
+    def test_effort_formula_handles_1000_and_100000_without_a_hard_cap(self):
+        half_saturation = Decimal('5')
+        factor_1000 = _effort_factor(1000, half_saturation)
+        factor_100000 = _effort_factor(100000, half_saturation)
+        self.assertGreater(factor_100000, factor_1000)
+        self.assertLess(factor_1000, Decimal(1))
+        self.assertLess(factor_100000, Decimal(1))
+        self.assertEqual(_momentum_index(1000, 10, 10, half_saturation), 100)
+        self.assertEqual(_momentum_index(100000, 10, 10, half_saturation), 100)
+        self.assertEqual(_momentum_index(100000, 0, 0, half_saturation), 0)
+
+    def test_recent_velocity_uses_only_configured_latest_resolved_window(self):
+        for days_ago, outcome in ((5,'completed'), (4,'missed'), (3,'completed'), (2,'missed'), (1,'completed')):
+            self.create_opportunity(outcome, timedelta(days=-days_ago))
+        config = dict(settings.SCOPE_MOMENTUM_CONFIG)
+        config['velocity_window_size'] = 3
+        with override_settings(SCOPE_MOMENTUM_CONFIG=config):
+            profile = self.profile()
+        self.assertEqual(profile['effort_count'], 3)
+        self.assertEqual(profile['recent_completed'], 2)
+        self.assertEqual(profile['recent_resolved'], 3)
+        self.assertAlmostEqual(profile['participation_velocity'], 2 / 3)
+        self.assertEqual(profile['velocity_window_size'], 3)
+
+    def test_miss_lowers_velocity_without_erasing_effort(self):
+        for days_ago in (4, 3, 2):
+            self.create_opportunity('completed', timedelta(days=-days_ago))
+        before = self.profile()
+        _, _, _ = self.create_opportunity('missed', timedelta(days=-1))
+        after = self.profile()
+        self.assertEqual(after['effort_count'], before['effort_count'])
+        self.assertEqual(after['total_completed'], before['total_completed'])
+        self.assertLess(after['participation_velocity'], before['participation_velocity'])
+        self.assertLess(after['momentum_index'], before['momentum_index'])
+        self.assertEqual(after['trend'], 'DECLINING')
+
+    def test_current_streak_resets_and_longest_streak_is_preserved_after_miss(self):
+        for days_ago in (5, 4, 3):
+            self.create_opportunity('completed', timedelta(days=-days_ago))
+        before = self.profile()
+        self.create_opportunity('missed', timedelta(days=-1))
+        after = self.profile()
+        self.assertEqual(before['current_streak'], 3)
+        self.assertEqual(before['longest_streak'], 3)
+        self.assertEqual(after['current_streak'], 0)
+        self.assertEqual(after['longest_streak'], 3)
+        self.assertEqual(after['effort_count'], 3)
+
+    def test_open_incomplete_challenge_is_pending_and_does_not_reduce_index(self):
+        self.create_opportunity('completed', timedelta(days=-1))
+        self.create_opportunity('incomplete', timedelta(hours=12), opens_delta=timedelta(hours=-1))
+        profile = self.profile()
+        self.assertEqual(profile['effort_count'], 1)
+        self.assertEqual(profile['recent_completed'], 1)
+        self.assertEqual(profile['recent_resolved'], 1)
+        self.assertEqual(profile['momentum_index'], 17)
+        self.assertTrue(profile['at_risk'])
+        self.assertIsNotNone(profile['next_deadline'])
+
+    def test_future_challenge_does_not_enter_velocity_or_at_risk_window(self):
+        self.create_opportunity('future', timedelta(days=2), opens_delta=timedelta(days=1))
+        profile = self.profile()
+        self.assertEqual(profile['recent_resolved'], 0)
+        self.assertEqual(profile['momentum_index'], 0)
+        self.assertFalse(profile['at_risk'])
+        self.assertIsNone(profile['next_deadline'])
+
+    def test_hidden_and_unpublished_challenges_are_excluded(self):
+        self.create_opportunity('completed', timedelta(days=-2), hidden=True)
+        self.create_opportunity('completed', timedelta(days=-1), published=False)
+        profile = self.profile()
+        self.assertEqual(profile['total_completed'], 0)
+        self.assertEqual(profile['recent_resolved'], 0)
+        self.assertEqual(profile['current_streak'], 0)
+
+    def test_new_completion_restores_momentum_after_a_missed_round(self):
+        for days_ago in (6, 5, 4, 3):
+            self.create_opportunity('completed', timedelta(days=-days_ago))
+        self.create_opportunity('missed', timedelta(days=-2))
+        declined = self.profile()
+        self.create_opportunity('completed', timedelta(days=-1))
+        restored = self.profile()
+        self.assertEqual(declined['current_streak'], 0)
+        self.assertEqual(restored['current_streak'], 1)
+        self.assertEqual(restored['longest_streak'], 4)
+        self.assertGreater(restored['momentum_index'], declined['momentum_index'])
+        self.assertGreater(restored['momentum_index'], 0)
+        self.assertEqual(restored['trend'], 'RISING')
+
+    def test_at_risk_deadline_is_inclusive_at_configured_24_hour_boundary(self):
+        self.create_opportunity('incomplete', timedelta(hours=24), opens_delta=timedelta(hours=-1))
+        profile = self.profile()
+        self.assertTrue(profile['at_risk'])
+        self.assertEqual(profile['next_deadline'], self.now + timedelta(hours=24))
+
+    def test_deadline_beyond_warning_window_is_not_at_risk(self):
+        user = self.make_student('not-at-risk')
+        self.create_opportunity('incomplete', timedelta(hours=24, seconds=1), user=user, opens_delta=timedelta(hours=-1))
+        profile = self.profile(user)
+        self.assertFalse(profile['at_risk'])
+        self.assertEqual(profile['next_deadline'], self.now + timedelta(hours=24, seconds=1))
+
+    def test_expired_attempt_is_finalized_before_profile_calculation(self):
+        activity, attempt, question = self.create_opportunity(
+            'incomplete', timedelta(days=1), opens_delta=timedelta(days=-1),
+        )
+        DraftAnswer.objects.create(attempt=attempt, question=question, choice=0)
+        expired_start = self.now - timedelta(hours=2)
+        Attempt.objects.filter(pk=attempt.pk).update(started_at=expired_start)
+        profile = self.profile()
+        attempt.refresh_from_db()
+        self.assertIsNotNone(attempt.submitted_at)
+        self.assertEqual(attempt.submitted_at, expired_start + timedelta(minutes=activity.duration_minutes))
+        self.assertEqual(profile['effort_count'], 1)
+        self.assertEqual(profile['current_streak'], 1)
+        self.assertEqual(Answer.objects.filter(attempt=attempt).count(), 1)
+
+    def test_trend_transitions_and_latest_event_timestamps(self):
+        rising_user = self.make_student('trend-rising')
+        _, rising_attempt, _ = self.create_opportunity('completed', timedelta(days=-1), user=rising_user)
+        rising = self.profile(rising_user)
+        self.assertEqual(rising['trend'], 'RISING')
+        self.assertEqual(rising['trend_updated_at'], rising_attempt.submitted_at)
+
+        declining_user = self.make_student('trend-declining')
+        for days_ago in (5, 4, 3, 2):
+            self.create_opportunity('completed', timedelta(days=-days_ago), user=declining_user)
+        missed, _, _ = self.create_opportunity('missed', timedelta(days=-1), user=declining_user)
+        declining = self.profile(declining_user)
+        self.assertEqual(declining['trend'], 'DECLINING')
+        self.assertEqual(declining['trend_updated_at'], missed.closes_at)
+
+        stable_user = self.make_student('trend-stable')
+        self.create_opportunity('missed', timedelta(days=-2), user=stable_user)
+        self.create_opportunity('missed', timedelta(days=-1), user=stable_user)
+        stable = self.profile(stable_user)
+        self.assertEqual(stable['trend'], 'STABLE')
+        self.assertEqual(stable['momentum_index'], 0)
+
+    def test_state_threshold_boundaries(self):
+        config = dict(settings.SCOPE_MOMENTUM_CONFIG)
+        self.assertEqual(_momentum_state(75, config), 'HIGH')
+        self.assertEqual(_momentum_state(74, config), 'STEADY')
+        self.assertEqual(_momentum_state(40, config), 'STEADY')
+        self.assertEqual(_momentum_state(39, config), 'LOW')
+        self.assertEqual(_momentum_state(0, config), 'ZERO')
+
+    def test_configuration_changes_recalculate_without_rewriting_history(self):
+        for days_ago, outcome in ((3,'completed'), (2,'completed'), (1,'missed')):
+            self.create_opportunity(outcome, timedelta(days=-days_ago))
+        default_profile = self.profile()
+        activities_before = Activity.objects.count()
+        attempts_before = Attempt.objects.count()
+        config = dict(settings.SCOPE_MOMENTUM_CONFIG)
+        config['effort_half_saturation'] = '1'
+        with override_settings(SCOPE_MOMENTUM_CONFIG=config):
+            changed_effort = self.profile()
+        config['velocity_window_size'] = 1
+        with override_settings(SCOPE_MOMENTUM_CONFIG=config):
+            changed_window = self.profile()
+        self.assertNotEqual(default_profile['momentum_index'], changed_effort['momentum_index'])
+        self.assertEqual(changed_window['momentum_index'], 0)
+        self.assertEqual(changed_window['effort_count'], default_profile['effort_count'])
+        self.assertEqual(Activity.objects.count(), activities_before)
+        self.assertEqual(Attempt.objects.count(), attempts_before)
+
+    def test_profiles_are_student_isolated_and_legacy_field_contract_remains(self):
+        for days_ago in (3, 2):
+            self.create_opportunity('completed', timedelta(days=-days_ago), user=self.user)
+        other = self.make_student('other-student')
+        self.assertEqual(details(self.user)['momentum'], challenge_momentum(self.user))
+        self.assertEqual(details(self.user)['momentum'], 2)
+        self.assertEqual(details(other)['momentum'], 0)
+        self.assertEqual(details(other)['momentum_profile']['effort_count'], 0)
+
+        self.client.force_login(other)
+        response = self.client.get('/api/session/')
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()['user']
+        self.assertIn('momentum_profile', payload)
+        self.assertEqual(payload['momentum'], 0)
+        self.assertEqual(payload['momentum_profile']['total_completed'], 0)

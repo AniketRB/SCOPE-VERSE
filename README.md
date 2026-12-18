@@ -22,7 +22,28 @@ npm install
 npm run dev
 ```
 
-Open the Vite URL. Use `/admin/` on the same local address for Django administration. Student accounts and admin accounts are independent of the original prototype.
+Open `http://127.0.0.1:5173/` (or the Vite URL printed by the launcher). Vite proxies `/api`, `/django-admin`, and `/static` to Django at `http://127.0.0.1:8000`, so frontend requests share Django's session and use the same browser origin. Keep both servers running while using the app. Use `/admin/` on the Vite address for SCOPE Mission Control; Django's built-in admin is at `/django-admin/`.
+
+On Windows, after installing dependencies and running migrations, start both servers together with `powershell -ExecutionPolicy Bypass -File .\start-scope.ps1`. It starts or reuses Django and Vite, then prints the local URL. Run `powershell -ExecutionPolicy Bypass -File .\stop-scope.ps1` to stop processes started by the launcher.
+
+### Local login credentials
+
+There are no built-in/default login credentials on a fresh clone. Create a local administrator with `python backend/manage.py createsuperuser`, then sign in to Mission Control at `http://127.0.0.1:5173/admin/` using the username and password you chose. To reset an existing local administrator's password, run `python backend/manage.py changepassword <username>`. Django stores password hashes and cannot display an existing password.
+
+Students create an account through **Sign up** in the frontend, then sign in using the username and password chosen during registration. A fresh run of `seed_admin_demo` creates sample reporting records with unusable passwords; the demo accounts listed below have been enabled for login in this machine's database. Local SQLite credentials are separate from hosted accounts.
+
+#### Current local demo logins
+
+These accounts were created in this machine's local SQLite database for testing. The shared demo password is for local development only; do not reuse it on a hosted deployment.
+
+| Role | Login ID | Password | Sign in at |
+| --- | --- | --- | --- |
+| Administrator | `scope_test_admin` | `ScopeDemo-7zJ5pQ1y-0SsY0CwFUQ` | `http://127.0.0.1:5173/admin/` |
+| Student | `demo_student_01` through `demo_student_40` | `ScopeDemo-7zJ5pQ1y-0SsY0CwFUQ` | Frontend sign-in page |
+
+The `zayyydh` and `demo_student_01` student accounts now have 9 added dashboard walkthrough results, challenge momentum, and points history. `zayyydh`'s password was left unchanged; the demo student uses the shared local demo password above.
+
+To recreate the walkthrough data after resetting the local SQLite database, run `.\.venv\Scripts\python.exe backend\manage.py seed_student_dashboard` from PowerShell. Add `--username demo_student_01` to seed the screenshot account instead of the default `zayyydh`. The command only writes to SQLite. The current local sample dataset contains 40 demo students, 15 activities, 152 attempts, 456 answers, and 276 points records. These are local database records and are not created automatically on a fresh clone.
 
 ### Admin accounts
 

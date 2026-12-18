@@ -1,13 +1,16 @@
 import { useEffect, useState, useRef, type FormEvent } from 'react'
-import { BrowserRouter, Link, Route, Routes, useNavigate, useParams, useLocation, Navigate } from 'react-router-dom'
+import { BrowserRouter, Link, Route, Routes, useNavigate, useParams } from 'react-router-dom'
 import './legacy.css'
 import './scope.css'
 import './mission.css'
 import Home from './Home'
 import StudentPortal from './StudentPortal'
+import type {PointsEntry} from './ResultsDashboard'
 import WorldProvider from './WorldProvider'
 import MissionControl from './MissionControl'
-import {api, post, ApiError, setCsrf} from './api'
+import AdminDashboard from './AdminDashboard'
+import AdminProfiles from './AdminProfiles'
+import { api, post, ApiError, setCsrf } from './api'
 
 export type User = {username:string; full_name:string; phone:string; email:string; school:string; level:string; age:number|null; points:number; momentum:number; apples:number; is_staff:boolean}
 export type Activity = {id:number;title:string;description:string;kind:string;level:string;institution:string;available:boolean;submitted:boolean;duration_minutes:number}
@@ -17,10 +20,8 @@ type Result = {title:string;score:number;total:number;questions:{prompt:string;c
 export type History = {id:number;title:string;kind:string;result_available:boolean;score:number|null;total:number|null;submitted_at:string}
 function Shell({user, setUser}:{user:User|null;setUser:(u:User|null)=>void}) {
  const navigate=useNavigate()
- const location=useLocation()
- const adminRoute=location.pathname.startsWith('/admin')
  async function logout(){ const r=await post<{csrfToken:string}>('/api/logout/',{}); setCsrf(r.csrfToken); setUser(null); navigate('/') }
- return <><header className="topbar"><Link className="brand" to="/"><img className="scope-brand-logo" src="/assets/logo-white.png" alt="SCOPE"/></Link><nav className="top-links"><Link to="/">Home</Link>{user?<>{!user.is_staff && <Link to="/portal">My universe</Link>}{user.is_staff && !adminRoute && <><Link to="/login">Sign in</Link><Link to="/register">Create account</Link></>}<button className="link-button" onClick={logout}>Sign out</button></>:<><Link to="/login">Sign in</Link><Link to="/register">Create account</Link></>}</nav></header><Routes><Route path="/" element={<Home/>}/><Route path="/register" element={<Register/>}/><Route path="/login" element={<Login setUser={setUser}/>}/><Route path="/forgot" element={<ForgotPassword/>}/><Route path="/reset/:uid/:token" element={<ResetPassword/>}/><Route path="/portal" element={user&&!user.is_staff?<Portal user={user}/>:<NeedLogin/>}/><Route path="/profile" element={user&&!user.is_staff?<EditProfile user={user} setUser={setUser}/>:<NeedLogin/>}/><Route path="/manage" element={<Navigate to="/admin/" replace/>}/><Route path="/admin/*" element={user?.is_staff?<MissionControl/>:<Login setUser={setUser} admin/>}/><Route path="/activity/:id" element={user&&!user.is_staff?<TakeActivity/>:<NeedLogin/>}/><Route path="/result/:id" element={user&&!user.is_staff?<ResultPage/>:<NeedLogin/>}/></Routes><footer className="site-footer">SCOPE · A universe of curiosity. A world of your own.</footer></>
+ return <><header className="topbar"><Link className="brand" to="/"><img className="scope-brand-logo" src="/assets/logo-white.png" alt="SCOPE"/></Link><nav className="top-links"><Link to="/">Home</Link>{user?<>{!user.is_staff && <Link to="/portal">My universe</Link>}{user.is_staff && <><Link to="/admin">Mission Control</Link><Link to="/manage">Overview</Link></>}<button className="link-button" onClick={logout}>Sign out</button></>:<><Link to="/login">Sign in</Link><Link to="/register">Create account</Link></>}</nav></header><Routes><Route path="/" element={<Home/>}/><Route path="/register" element={<Register/>}/><Route path="/login" element={<Login setUser={setUser}/>}/><Route path="/forgot" element={<ForgotPassword/>}/><Route path="/reset/:uid/:token" element={<ResetPassword/>}/><Route path="/portal" element={user&&!user.is_staff?<Portal user={user}/>:<NeedLogin/>}/><Route path="/profile" element={user&&!user.is_staff?<EditProfile user={user} setUser={setUser}/>:<NeedLogin/>}/><Route path="/manage" element={user?.is_staff?<AdminDashboard/>:<NeedLogin/>}/><Route path="/manage/profiles" element={user?.is_staff?<AdminProfiles/>:<NeedLogin/>}/><Route path="/admin/*" element={user?.is_staff?<MissionControl/>:<Login setUser={setUser} admin/>}/><Route path="/activity/:id" element={user&&!user.is_staff?<TakeActivity/>:<NeedLogin/>}/><Route path="/result/:id" element={user&&!user.is_staff?<ResultPage/>:<NeedLogin/>}/></Routes><footer className="site-footer">SCOPE · A universe of curiosity. A world of your own.</footer></>
 }
 const initial = {full_name:'',username:'',password:'',phone:'',email:'',school:'',level:'',age:''}
 function Register(){const [form,setForm]=useState(initial);const [review,setReview]=useState(false);const [show,setShow]=useState(false);const [error,setError]=useState('');const [done,setDone]=useState(false)
@@ -56,8 +57,8 @@ function ResetPassword(){
 }
 function NeedLogin(){return <main className="page"><h1>Sign in to continue</h1><Link to="/login">Go to sign in →</Link></main>}
 async function loadStudentPortal(){
- const [activities,history,session]=await Promise.all([api<Activity[]>('/api/activities/'),api<History[]>('/api/history/'),api<{user:User}>('/api/session/')])
- return {activities,history,user:session.user}
+ const [activities,history,points,session]=await Promise.all([api<Activity[]>('/api/activities/'),api<History[]>('/api/history/'),api<PointsEntry[]>('/api/points/history/'),api<{user:User}>('/api/session/')])
+ return {activities,history,points,user:session.user}
 }
 function Portal({user}:{user:User}){return <WorldProvider><StudentPortal user={user} load={loadStudentPortal}/></WorldProvider>}
 function EditProfile({user,setUser}:{user:User;setUser:(u:User)=>void}){const [school,setSchool]=useState(user.school);const [level,setLevel]=useState(user.level);const [age,setAge]=useState(user.age?.toString()||'');const [error,setError]=useState('');const navigate=useNavigate();async function save(e:FormEvent){e.preventDefault();try{const r=await post<{user:User}>('/api/profile/',{school,level,age});setUser(r.user);navigate('/portal')}catch(e){setError((e as Error).message)}}return <main className="page"><section className="intro"><p className="eyebrow">My profile</p><h1>Update your details</h1><p className="intro-copy">Your age can help show suitable activities if that filter is enabled.</p></section><section className="card content-card"><form className="stack-form" onSubmit={save}><div className="field"><label htmlFor="school">School or organization</label><input id="school" maxLength={200} value={school} onChange={e=>setSchool(e.target.value)}/></div><div className="field"><label htmlFor="level">Class or learning level</label><input id="level" maxLength={80} value={level} onChange={e=>setLevel(e.target.value)}/></div><div className="field"><label htmlFor="age">Age</label><input id="age" type="number" min="1" max="120" value={age} onChange={e=>setAge(e.target.value)}/></div>{error&&<p role="alert">{error}</p>}<button className="button button-primary">Save profile</button></form></section></main>}
