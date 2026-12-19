@@ -4,7 +4,7 @@ from django.http import HttpResponse
 from django.utils import timezone
 from openpyxl import Workbook
 from collections import Counter
-from .models import Activity, Question, Attempt, Answer, PointsEntry, PlatformSettings
+from .models import Activity, Question, Attempt, Answer, PointsEntry, Profile, PlatformSettings
 
 class QuestionForm(forms.ModelForm):
     choice_a = forms.CharField(max_length=500, label='Choice A')
@@ -97,6 +97,7 @@ class AttemptAdmin(admin.ModelAdmin):
         workbook.save(response)
         return response
 
+admin.site.register(Profile)
 @admin.register(PlatformSettings)
 class PlatformSettingsAdmin(admin.ModelAdmin):
     list_display = ('__str__', 'age_filter_enabled')

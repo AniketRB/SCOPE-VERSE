@@ -6,7 +6,8 @@ from django.contrib.auth.password_validation import validate_password
 from django.contrib.admin.models import LogEntry, ADDITION, CHANGE
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Q, Sum, Count
+from django.db.models import Q, Sum, Count, Avg, Max, F, FloatField, ExpressionWrapper
+from django.db.models.functions import TruncDate
 from django.http import HttpResponse
 from django.middleware.csrf import get_token
 from django.utils import timezone
@@ -16,8 +17,8 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework import permissions
 from rest_framework.response import Response
 from openpyxl import Workbook
-from .models import Activity, Question, Attempt, Profile, PlatformSettings, PointsEntry, ExplorerWorld, default_unlocks
-from .views import details, allow_auth_request, finalize_expired_attempts
+from .models import Activity, Question, Attempt, Profile, PlatformSettings, PointsEntry, ExplorerWorld, SignalHuntRun, default_unlocks
+from .views import details, allow_auth_request, allow_attempt, finalize_expired_attempts, StudentAccount
 from .customization import appearance, validate_customization, validate_placements
 
 User = get_user_model()
@@ -266,11 +267,12 @@ def config(request):
     if request.method=='POST':
         unlocks=request.data.get('planet_unlocks',obj.planet_unlocks)
         age=request.data.get('age_filter_enabled',obj.age_filter_enabled)
-        if type(age) is not bool or not isinstance(unlocks,dict) or set(unlocks)!=set(default_unlocks()) or any(type(v) is not int or not 0 <= v <= 1000000 for v in unlocks.values()):
+        signals=request.data.get('signal_hunt_enabled',obj.signal_hunt_enabled)
+        if type(signals) is not bool or type(age) is not bool or not isinstance(unlocks,dict) or set(unlocks)!=set(default_unlocks()) or any(type(v) is not int or not 0 <= v <= 1000000 for v in unlocks.values()):
             return Response({'error':'Use a valid safeguard setting and nonnegative whole-number milestones.'},status=400)
-        obj.age_filter_enabled=age; obj.planet_unlocks=unlocks; obj.save()
+        obj.age_filter_enabled=age; obj.planet_unlocks=unlocks; obj.signal_hunt_enabled=signals; obj.save()
         LogEntry.objects.log_actions(user_id=request.user.pk,queryset=[obj],action_flag=CHANGE,change_message='Updated audience safeguards and planet milestones')
-    return Response({'age_filter_enabled':obj.age_filter_enabled,'planet_unlocks':obj.planet_unlocks})
+    return Response({'age_filter_enabled':obj.age_filter_enabled,'planet_unlocks':obj.planet_unlocks,'signal_hunt_enabled':obj.signal_hunt_enabled})
 
 @api_view(['GET','POST'])
 @permission_classes([permissions.IsAdminUser])
@@ -289,3 +291,59 @@ def admins(request):
 def overview(request):
     now=timezone.now()
     return Response({'students':Profile.objects.filter(user__is_staff=False).count(),'activities':Activity.objects.count(),'open':Activity.objects.filter(published=True,hidden=False).filter(Q(opens_at__isnull=True)|Q(opens_at__lte=now)).filter(Q(closes_at__isnull=True)|Q(closes_at__gt=now)).count(),'submissions':Attempt.objects.filter(submitted_at__isnull=False).count(),'recent':[attempt_data(a) for a in Attempt.objects.select_related('activity','student__profile').order_by('-started_at')[:6]],'owner':request.user.is_superuser})
+
+@api_view(['GET'])
+@permission_classes([permissions.IsAdminUser])
+def analytics(request):
+    today=timezone.localdate()
+    first=today-timedelta(days=13)
+    start=timezone.make_aware(datetime.combine(first,time.min))
+    end=timezone.make_aware(datetime.combine(today+timedelta(days=1),time.min))
+    attempts=Attempt.objects.all()
+    counts=attempts.aggregate(attempts=Count('id'),completed=Count('id',filter=Q(submitted_at__isnull=False)))
+    scored=attempts.filter(submitted_at__isnull=False,total__gt=0).annotate(percentage=ExpressionWrapper(F('score')*100.0/F('total'),output_field=FloatField()))
+    bands=scored.aggregate(**{str(i):Count('id',filter=Q(percentage__gte=lo,percentage__lt=hi)) for i,(lo,hi) in enumerate([(0,50),(50,75),(75,90),(90,101)])})
+    attempt_days=dict(attempts.filter(submitted_at__gte=start,submitted_at__lt=end).annotate(day=TruncDate('submitted_at')).values('day').annotate(value=Count('id')).values_list('day','value'))
+    point_days=dict(PointsEntry.objects.filter(created_at__gte=start,created_at__lt=end).annotate(day=TruncDate('created_at')).values('day').annotate(value=Sum('amount')).values_list('day','value'))
+    return Response({**counts,'average_score':round(scored.aggregate(n=Avg('percentage'))['n'] or 0),'points_awarded':PointsEntry.objects.aggregate(n=Sum('amount'))['n'] or 0,
+        'attempt_trend':[{'date':(first+timedelta(days=i)).isoformat(),'attempts':attempt_days.get(first+timedelta(days=i),0),'points':point_days.get(first+timedelta(days=i),0)} for i in range(14)],
+        'score_bands':[{'label':label,'count':bands[str(i)]} for i,label in enumerate(['Under 50%','50–74%','75–89%','90–100%'])],
+        'activities':list(Activity.objects.annotate(attempts_count=Count('attempts'),completed_count=Count('attempts',filter=Q(attempts__submitted_at__isnull=False))).order_by('-attempts_count','pk').values('id','title','attempts_count','completed_count')[:8]),
+        'timezone':str(timezone.get_current_timezone())})
+
+def signal_patterns(day):
+    import random
+    generator=random.Random('scope-signal-hunt-v1:'+day.isoformat())
+    return [[generator.randrange(4) for _ in range(length)] for length in (3,4,5)]
+
+@api_view(['GET','POST'])
+@permission_classes([StudentAccount])
+def signal_hunt(request):
+    day=timezone.localdate()
+    config=PlatformSettings.objects.filter(pk=1).first()
+    enabled=config.signal_hunt_enabled if config else True
+    if not enabled:
+        return Response({'enabled':False}) if request.method=='GET' else Response({'error':'Signal Hunt is taking a break.'},status=409)
+    patterns=signal_patterns(day)
+    score=None
+    if request.method=='POST':
+        if not isinstance(request.data,dict):
+            return Response({'error':'Send the three signal replies as a game result.'},status=400)
+        if request.data.get('signal_date')!=day.isoformat():
+            return Response({'error':'A new signal set is ready. Load today’s game to play.'},status=409)
+        guesses=request.data.get('answers')
+        if not isinstance(guesses,list) or len(guesses)!=3 or any(not isinstance(row,list) or len(row)!=len(patterns[i]) or any(type(v) is not int or not 0<=v<4 for v in row) for i,row in enumerate(guesses)):
+            return Response({'error':'Complete all three signal rounds before sending your result.'},status=400)
+        if not allow_attempt('signal-hunt',str(request.user.pk),30,timedelta(minutes=5)):
+            return Response({'error':'Take a short break before your next signal run.'},status=429)
+        score=sum(guess==pattern for guess,pattern in zip(guesses,patterns))
+        with transaction.atomic():
+            User.objects.select_for_update().get(pk=request.user.pk)
+            run,_=SignalHuntRun.objects.get_or_create(student=request.user,signal_date=day)
+            run.best_score=max(run.best_score,score)
+            run.plays+=1
+            run.save()
+    run=SignalHuntRun.objects.filter(student=request.user,signal_date=day).first()
+    personal=SignalHuntRun.objects.filter(student=request.user).aggregate(best=Max('best_score'),days=Count('id'))
+    tomorrow=timezone.make_aware(datetime.combine(day+timedelta(days=1),time.min))
+    return Response({'enabled':True,'signal_date':day,'refresh_at':tomorrow,'patterns':patterns,'best_score':run.best_score if run else None,'plays':run.plays if run else 0,'personal_best':personal['best'],'days_played':personal['days'],'score':score})

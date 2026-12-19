@@ -5,13 +5,14 @@ export default defineConfig({
   fullyParallel: true,
   reporter: 'list',
   use: {
-    baseURL: 'http://localhost:5173',
+    baseURL: 'http://127.0.0.1:5176',
     ...devices['Desktop Chrome'],
+    channel: process.env.CI ? undefined : 'chrome',
   },
   webServer: {
-    command: 'npm.cmd --prefix frontend run dev -- --host localhost --port 5173 --strictPort',
-    url: 'http://localhost:5173/',
-    reuseExistingServer: !process.env.CI,
+    command: `${process.platform === 'win32' ? 'npm.cmd' : 'npm'} --prefix frontend run dev -- --host 127.0.0.1 --port 5176 --strictPort --bypass-lock`,
+    url: 'http://127.0.0.1:5176/',
+    reuseExistingServer: false,
     timeout: 30_000,
   },
 })

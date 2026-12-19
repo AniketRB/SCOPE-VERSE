@@ -1,9 +1,8 @@
 from django.contrib.auth import authenticate, get_user_model, login, logout
 from django.contrib.auth.password_validation import validate_password
-from django.core.exceptions import ImproperlyConfigured, ValidationError
+from django.core.exceptions import ValidationError
 from django.db import IntegrityError, connection, transaction
-from django.db.models import Avg, Count, Exists, F, OuterRef, Subquery, Sum, Q
-from django.db.models.functions import TruncDate
+from django.db.models import Sum, Q
 from django.middleware.csrf import get_token
 from django.views.decorators.csrf import csrf_protect
 from django.utils import timezone
@@ -16,8 +15,7 @@ from email.utils import formataddr, parseaddr
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 from django.conf import settings
-from decimal import Decimal, ROUND_HALF_UP
-from django.http import FileResponse, Http404, HttpResponseRedirect, JsonResponse
+from django.http import FileResponse, Http404, JsonResponse
 from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import send_mail
 from django.utils.encoding import force_bytes, force_str
@@ -51,13 +49,6 @@ def frontend_app(request, path=''):
     if not index.is_file():
         raise Http404('The React build is not installed.')
     return FileResponse(index.open('rb'), content_type='text/html; charset=utf-8')
-
-def profile_directory_redirect(request):
-    """Keep the old Django profile URL pointing to the SCOPE learner directory."""
-    destination = '/manage/profiles'
-    if settings.DEBUG:
-        destination = settings.SCOPE_FRONTEND_DEV_ORIGIN + destination
-    return HttpResponseRedirect(destination)
 
 def allow_attempt(action, identifier, limit, period):
     key = hashlib.sha256((action + ':' + identifier.casefold()).encode()).hexdigest()
@@ -166,187 +157,11 @@ def challenge_momentum(user):
             momentum = 0
     return momentum
 
-def _momentum_configuration():
-    """Read and validate all Momentum policy values from central Django settings."""
-    config = settings.SCOPE_MOMENTUM_CONFIG
-    try:
-        effort_half_saturation = Decimal(str(config['effort_half_saturation']))
-        window_size = int(config['velocity_window_size'])
-        high_threshold = int(config['high_threshold'])
-        steady_threshold = int(config['steady_threshold'])
-        zero_threshold = int(config['zero_threshold'])
-        at_risk_warning_hours = int(config['at_risk_warning_hours'])
-    except (KeyError, TypeError, ValueError, ArithmeticError) as exc:
-        raise ImproperlyConfigured('SCOPE_MOMENTUM_CONFIG contains an invalid or missing value.') from exc
-    if (not effort_half_saturation.is_finite() or effort_half_saturation <= 0 or window_size < 1
-            or not 0 <= zero_threshold < steady_threshold < high_threshold <= 100
-            or at_risk_warning_hours < 0):
-        raise ImproperlyConfigured('SCOPE_MOMENTUM_CONFIG values are outside their supported ranges.')
-    return {
-        'effort_half_saturation': effort_half_saturation,
-        'velocity_window_size': window_size,
-        'high_threshold': high_threshold,
-        'steady_threshold': steady_threshold,
-        'zero_threshold': zero_threshold,
-        'at_risk_warning_hours': at_risk_warning_hours,
-    }
-
-def _effort_factor(effort_count, effort_half_saturation):
-    if effort_count <= 0:
-        return Decimal(0)
-    effort = Decimal(effort_count)
-    return effort / (effort + effort_half_saturation)
-
-def _momentum_index(effort_count, recent_completed, recent_resolved, effort_half_saturation):
-    """Calculate the rounded index with Decimal so large counts never overflow float conversion."""
-    if effort_count <= 0 or recent_resolved <= 0:
-        return 0
-    effort_factor = _effort_factor(effort_count, effort_half_saturation)
-    velocity = Decimal(recent_completed) / Decimal(recent_resolved)
-    return int((Decimal(100) * effort_factor * velocity).quantize(Decimal('1'), rounding=ROUND_HALF_UP))
-
-def _momentum_state(index, config):
-    if index >= config['high_threshold']:
-        return 'HIGH'
-    if index >= config['steady_threshold']:
-        return 'STEADY'
-    if index > config['zero_threshold']:
-        return 'LOW'
-    return 'ZERO'
-
-def _momentum_trend(current_index, previous_index):
-    if current_index > previous_index:
-        return 'RISING'
-    if current_index < previous_index:
-        return 'DECLINING'
-    return 'STABLE'
-
-def _empty_momentum_profile(config):
-    return {
-        'momentum_index': 0,
-        'effort_count': 0,
-        'effort_factor': 0.0,
-        'participation_velocity': 0.0,
-        'recent_completed': 0,
-        'recent_resolved': 0,
-        'velocity_window_size': config['velocity_window_size'],
-        'state': 'ZERO',
-        'trend': 'STABLE',
-        'trend_updated_at': None,
-        'current_streak': 0,
-        'longest_streak': 0,
-        'total_completed': 0,
-        'at_risk': False,
-        'next_deadline': None,
-    }
-
-def momentum_profile(user):
-    """Build an isolated, current Momentum snapshot from this student's challenge history."""
-    config = _momentum_configuration()
-    if user.is_staff or not getattr(user, 'is_authenticated', False) or not hasattr(user, 'profile'):
-        return _empty_momentum_profile(config)
-
-    # Resolve expired attempts before deriving completed/missed opportunity outcomes.
-    finalize_expired_attempts(user)
-    now = timezone.now()
-    with transaction.atomic():
-        # Challenge submission takes the same user-row lock. Holding it for the
-        # profile snapshot prevents concurrent submissions from mixing query states.
-        User.objects.select_for_update().only('pk').get(pk=user.pk)
-        eligible = visible_activities(user).filter(
-            kind=Activity.CHALLENGE,
-            opens_at__lte=now,
-            closes_at__gt=user.date_joined,
-        )
-        valid_attempts = Attempt.objects.filter(
-            student=user,
-            activity_id=OuterRef('pk'),
-            submitted_at__isnull=False,
-            answers__isnull=False,
-        )
-        annotated = eligible.annotate(
-            _is_completed=Exists(valid_attempts),
-            _completed_at=Subquery(valid_attempts.order_by('-submitted_at').values('submitted_at')[:1]),
-        )
-
-        # The aggregate counts each eligible Activity once; the unique
-        # (activity, student) constraint and Exists avoid answer-join duplicates.
-        effort_count = annotated.filter(_is_completed=True).count()
-        resolved = annotated.filter(Q(_is_completed=True) | Q(closes_at__lte=now))
-        window_size = config['velocity_window_size']
-        recent_events = list(
-            resolved.order_by('-closes_at', '-pk')
-            .values('closes_at', '_is_completed', '_completed_at')[:window_size + 1]
-        )
-        current_window = recent_events[:window_size]
-        recent_resolved = len(current_window)
-        recent_completed = sum(bool(event['_is_completed']) for event in current_window)
-        current_velocity = (Decimal(recent_completed) / Decimal(recent_resolved)) if recent_resolved else Decimal(0)
-        index = _momentum_index(
-            effort_count, recent_completed, recent_resolved, config['effort_half_saturation'],
-        )
-
-        # Longest streak is reconstructed from persisted opportunity outcomes.
-        # iterator() keeps application memory bounded for long student histories.
-        current_streak = 0
-        longest_streak = 0
-        for completed in resolved.order_by('closes_at', 'pk').values_list('_is_completed', flat=True).iterator():
-            if completed:
-                current_streak += 1
-                longest_streak = max(longest_streak, current_streak)
-            else:
-                current_streak = 0
-
-        trend = 'STABLE'
-        trend_updated_at = None
-        if recent_events:
-            latest = recent_events[0]
-            trend_updated_at = (latest['_completed_at'] if latest['_is_completed'] else latest['closes_at'])
-            previous_window = recent_events[1:window_size + 1]
-            previous_completed = sum(bool(event['_is_completed']) for event in previous_window)
-            previous_resolved = len(previous_window)
-            previous_effort = effort_count - int(bool(latest['_is_completed']))
-            previous_index = _momentum_index(
-                previous_effort, previous_completed, previous_resolved,
-                config['effort_half_saturation'],
-            )
-            trend = _momentum_trend(index, previous_index)
-
-        next_deadline = annotated.filter(
-            closes_at__gt=now,
-            _is_completed=False,
-        ).order_by('closes_at', 'pk').values_list('closes_at', flat=True).first()
-        at_risk = bool(
-            next_deadline is not None
-            and next_deadline <= now + timedelta(hours=config['at_risk_warning_hours'])
-        )
-
-        return {
-            'momentum_index': index,
-            'effort_count': effort_count,
-            'effort_factor': float(_effort_factor(effort_count, config['effort_half_saturation'])),
-            'participation_velocity': float(current_velocity),
-            'recent_completed': recent_completed,
-            'recent_resolved': recent_resolved,
-            'velocity_window_size': window_size,
-            'state': _momentum_state(index, config),
-            'trend': trend,
-            'trend_updated_at': trend_updated_at,
-            'current_streak': current_streak,
-            'longest_streak': longest_streak,
-            'total_completed': effort_count,
-            'at_risk': at_risk,
-            'next_deadline': next_deadline,
-        }
-
 def details(user):
     p = getattr(user, 'profile', None)
     if p is None:
-        profile = _empty_momentum_profile(_momentum_configuration())
-        return {'username': user.username, 'full_name': user.get_full_name() or user.username, 'phone': '', 'email': user.email, 'school': '', 'level': '', 'momentum': 0, 'momentum_profile': profile, 'apples': 0, 'points': 0, 'is_staff': user.is_staff}
-    profile = momentum_profile(user)
-    legacy_momentum = challenge_momentum(user) if user.is_staff else profile['current_streak']
-    return {'username': user.username, 'full_name': p.full_name, 'phone': p.phone, 'email': user.email, 'school': p.school, 'level': p.level, 'age': p.age, 'momentum': legacy_momentum, 'momentum_profile': profile, 'apples': AppleAward.objects.filter(student=user).count(), 'points': PointsEntry.objects.filter(Q(kind='participation') | Q(attempt__activity__reveal_at__isnull=True) | Q(attempt__activity__reveal_at__lte=timezone.now()), student=user).aggregate(total=Sum('amount'))['total'] or 0, 'is_staff': user.is_staff}
+        return {'username': user.username, 'full_name': user.get_full_name() or user.username, 'phone': '', 'email': user.email, 'school': '', 'level': '', 'momentum': 0, 'apples': 0, 'points': 0, 'is_staff': user.is_staff}
+    return {'username': user.username, 'full_name': p.full_name, 'phone': p.phone, 'email': user.email, 'school': p.school, 'level': p.level, 'age': p.age, 'momentum': challenge_momentum(user), 'apples': AppleAward.objects.filter(student=user).count(), 'points': PointsEntry.objects.filter(Q(kind='participation') | Q(attempt__activity__reveal_at__isnull=True) | Q(attempt__activity__reveal_at__lte=timezone.now()), student=user).aggregate(total=Sum('amount'))['total'] or 0, 'is_staff': user.is_staff}
 
 @api_view(['GET'])
 @permission_classes([permissions.AllowAny])
@@ -642,93 +457,11 @@ def admin_report(request):
         results = results.filter(submitted_at__isnull=(state == 'in_progress'))
     total = results.count()
     completed = results.filter(submitted_at__isnull=False).count()
-    rows = [{'id': a.id, 'activity_id': a.activity_id, 'name': a.student.profile.full_name, 'username': a.student.username,
+    rows = [{'id': a.id, 'name': a.student.profile.full_name, 'username': a.student.username,
              'title': a.activity.title, 'institution': a.activity.institution, 'school': a.school_snapshot,
              'level': a.level_snapshot, 'status': 'Completed' if a.submitted_at else 'In progress',
              'score': a.score, 'total': a.total, 'submitted_at': a.submitted_at}
             for a in results[:100]]
-
-    # The dashboard reads the actual student, group, activity and award records.
-    # Keep its overview independent from the optional filters applied to the table.
-    from django.contrib.auth.models import Group
-    now = timezone.now()
-    students = User.objects.filter(is_staff=False, is_superuser=False, profile__isnull=False)
-    visible_points = Q(point_entries__kind='participation') | Q(point_entries__attempt__activity__reveal_at__isnull=True) | Q(point_entries__attempt__activity__reveal_at__lte=now)
-    leaderboard = students.select_related('profile').prefetch_related('groups').annotate(
-        points_total=Sum('point_entries__amount', filter=visible_points)
-    ).order_by('-points_total', 'profile__full_name')[:40]
-    leaderboard_rows = [{
-        'name': user.profile.full_name,
-        'username': user.username,
-        'school': user.profile.school,
-        'points': user.points_total or 0,
-        'groups': [group.name for group in user.groups.all()],
-    } for user in leaderboard]
-
-    today = timezone.localdate()
-    first_day = today - timedelta(days=13)
-    attempt_days = Attempt.objects.filter(submitted_at__date__gte=first_day, submitted_at__date__lte=today).annotate(
-        day=TruncDate('submitted_at')
-    ).values('day').annotate(value=Count('id')).order_by('day')
-    point_days = PointsEntry.objects.filter(created_at__date__gte=first_day, created_at__date__lte=today).annotate(
-        day=TruncDate('created_at')
-    ).values('day').annotate(value=Sum('amount')).order_by('day')
-    attempt_lookup = {row['day']: row['value'] for row in attempt_days}
-    points_lookup = {row['day']: row['value'] for row in point_days}
-    activity_breakdown = list(Activity.objects.annotate(attempt_count=Count('attempts')).order_by('-attempt_count', 'title').values(
-        'id', 'title', 'kind', 'attempt_count'
-    )[:8])
-    group_breakdown = list(Group.objects.annotate(student_count=Count('user', filter=Q(
-        user__is_staff=False, user__is_superuser=False, user__profile__isnull=False
-    ))).order_by('-student_count', 'name').values('id', 'name', 'student_count'))
-    score_totals = Attempt.objects.filter(submitted_at__isnull=False, total__gt=0).aggregate(
-        average=Avg(F('score') * 100.0 / F('total'))
-    )
-    score_values = list(Attempt.objects.filter(submitted_at__isnull=False, total__gt=0).values_list('score', 'total'))
-    score_bands = [
-        {'label': label, 'value': sum(1 for score, possible in score_values if lower <= (score * 100 / possible) < upper)}
-        for label, lower, upper in [('0-49%', 0, 50), ('50-74%', 50, 75), ('75-89%', 75, 90), ('90-100%', 90, 101)]
-    ]
-    overview = {
-        'students': students.count(),
-        'groups': Group.objects.count(),
-        'activities': Activity.objects.count(),
-        'attempts': Attempt.objects.count(),
-        'completed': Attempt.objects.filter(submitted_at__isnull=False).count(),
-        'points_awarded': PointsEntry.objects.aggregate(total=Sum('amount'))['total'] or 0,
-        'average_score': round(score_totals['average'] or 0),
-        'attempt_trend': [{'date': (first_day + timedelta(days=i)).isoformat(), 'value': attempt_lookup.get(first_day + timedelta(days=i), 0)} for i in range(14)],
-        'points_trend': [{'date': (first_day + timedelta(days=i)).isoformat(), 'value': points_lookup.get(first_day + timedelta(days=i), 0)} for i in range(14)],
-        'activity_breakdown': activity_breakdown,
-        'groups_list': group_breakdown,
-        'leaderboard': leaderboard_rows,
-        'score_bands': score_bands,
-    }
     return Response({'count': total, 'completed': completed, 'in_progress': total-completed,
                      'results': rows, 'truncated': total > 100,
-                     'activities': list(Activity.objects.order_by('title').values('id', 'title')),
-                     'overview': overview})
-
-@api_view(['GET'])
-@permission_classes([permissions.IsAdminUser])
-def admin_profiles(request):
-    """Return student roster data for the branded SCOPE admin directory."""
-    now = timezone.now()
-    visible_points = Q(kind='participation') | Q(attempt__activity__reveal_at__isnull=True) | Q(attempt__activity__reveal_at__lte=now)
-    points_by_student = dict(PointsEntry.objects.filter(visible_points).values('student_id').annotate(
-        total=Sum('amount')
-    ).values_list('student_id', 'total'))
-    profiles = Profile.objects.filter(user__is_staff=False, user__is_superuser=False).select_related(
-        'user'
-    ).prefetch_related('user__groups').order_by('full_name', 'user__username')
-    return Response({
-        'profiles': [{
-            'id': profile.pk,
-            'name': profile.full_name,
-            'username': profile.user.username,
-            'school': profile.school,
-            'level': profile.level,
-            'groups': [group.name for group in profile.user.groups.all()],
-            'points': points_by_student.get(profile.user_id, 0) or 0,
-        } for profile in profiles],
-    })
+                     'activities': list(Activity.objects.order_by('title').values('id', 'title'))})

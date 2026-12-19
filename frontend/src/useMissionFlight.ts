@@ -615,14 +615,14 @@ export function useMissionFlight() {
         at(15100, { opacity:1, transform:'translateY(0) scale(1)' }), at(15300, { opacity:1, transform:'translateY(0) scale(1)' }),
         at(SOURCE_DURATION, { opacity:0, transform:'translateY(-4px) scale(1.01)' }),
       ])
-      pushTrack(film.querySelector('.mission-film-skip'), [at(0, { opacity:1 }), at(15000, { opacity:1 }), at(15300, { opacity:0 }), at(SOURCE_DURATION, { opacity:0 })])
+      pushTrack(document.querySelector('.mission-film-skip'), [at(0, { opacity:1, visibility:'visible' }), at(15000, { opacity:1 }), at(15300, { opacity:0, visibility:'hidden' }), at(SOURCE_DURATION, { opacity:0, visibility:'hidden' })])
 
       const puffNodes = [...smoke.querySelectorAll<HTMLElement>('.mission-smoke-puff')]
       puffNodes.forEach(puff => {
         const targetX = Number.parseFloat(puff.style.getPropertyValue('--puff-x')) / 100 * width
         const targetY = Number.parseFloat(puff.style.getPropertyValue('--puff-y')) / 100 * height
         const size = Number.parseFloat(puff.style.getPropertyValue('--puff-size')) || 1
-        const stagger = Number.parseFloat(puff.style.getPropertyValue('--puff-delay')) || 0
+        const stagger = clamp(Number.parseFloat(puff.style.getPropertyValue('--puff-delay')) || 0, 0, 280)
         const dx = targetX - origin.x
         const dy = targetY - origin.y
         const transformAt = (x:number, y:number, scale:number, rotate = '0deg') => `translate3d(${x}px,${y}px,0) translate(-50%,-50%) scale(${scale * size}) rotate(${rotate})`
@@ -670,7 +670,7 @@ export function useMissionFlight() {
       const elapsed = clamp(now - startedAt, 0, MISSION_DURATION)
       if (elapsed >= MISSION_DURATION) { complete(); return }
       cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(() => launchSchedule(elapsed))
+      frame = requestAnimationFrame(() => { try { launchSchedule(elapsed) } catch { complete() } })
     }
     window.addEventListener('resize', resize)
 
@@ -695,7 +695,7 @@ export function useMissionFlight() {
         else image.closest('.mission-planet-stop')?.classList.add('has-art-fallback')
       })
       if (media.matches || !rocket.animate) { complete(); return }
-      frame = requestAnimationFrame(() => { if (!disposed) launchSchedule() })
+      frame = requestAnimationFrame(() => { if (!disposed) { try { launchSchedule() } catch { complete() } } })
     }
     void preload()
 

@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef, type FormEvent } from 'react'
-import { BrowserRouter, Link, Route, Routes, useNavigate, useParams } from 'react-router-dom'
+import { BrowserRouter, Link, Route, Routes, useNavigate, useParams, useLocation, Navigate } from 'react-router-dom'
 import './legacy.css'
 import './scope.css'
 import './mission.css'
@@ -8,9 +8,7 @@ import StudentPortal from './StudentPortal'
 import type {PointsEntry} from './ResultsDashboard'
 import WorldProvider from './WorldProvider'
 import MissionControl from './MissionControl'
-import AdminDashboard from './AdminDashboard'
-import AdminProfiles from './AdminProfiles'
-import { api, post, ApiError, setCsrf } from './api'
+import {api, post, ApiError, setCsrf} from './api'
 
 export type User = {username:string; full_name:string; phone:string; email:string; school:string; level:string; age:number|null; points:number; momentum:number; apples:number; is_staff:boolean}
 export type Activity = {id:number;title:string;description:string;kind:string;level:string;institution:string;available:boolean;submitted:boolean;duration_minutes:number}
@@ -20,8 +18,10 @@ type Result = {title:string;score:number;total:number;questions:{prompt:string;c
 export type History = {id:number;title:string;kind:string;result_available:boolean;score:number|null;total:number|null;submitted_at:string}
 function Shell({user, setUser}:{user:User|null;setUser:(u:User|null)=>void}) {
  const navigate=useNavigate()
+ const location=useLocation()
+ const adminRoute=location.pathname.startsWith('/admin')
  async function logout(){ const r=await post<{csrfToken:string}>('/api/logout/',{}); setCsrf(r.csrfToken); setUser(null); navigate('/') }
- return <><header className="topbar"><Link className="brand" to="/"><img className="scope-brand-logo" src="/assets/logo-white.png" alt="SCOPE"/></Link><nav className="top-links"><Link to="/">Home</Link>{user?<>{!user.is_staff && <Link to="/portal">My universe</Link>}{user.is_staff && <><Link to="/admin">Mission Control</Link><Link to="/manage">Overview</Link></>}<button className="link-button" onClick={logout}>Sign out</button></>:<><Link to="/login">Sign in</Link><Link to="/register">Create account</Link></>}</nav></header><Routes><Route path="/" element={<Home/>}/><Route path="/register" element={<Register/>}/><Route path="/login" element={<Login setUser={setUser}/>}/><Route path="/forgot" element={<ForgotPassword/>}/><Route path="/reset/:uid/:token" element={<ResetPassword/>}/><Route path="/portal" element={user&&!user.is_staff?<Portal user={user}/>:<NeedLogin/>}/><Route path="/profile" element={user&&!user.is_staff?<EditProfile user={user} setUser={setUser}/>:<NeedLogin/>}/><Route path="/manage" element={user?.is_staff?<AdminDashboard/>:<NeedLogin/>}/><Route path="/manage/profiles" element={user?.is_staff?<AdminProfiles/>:<NeedLogin/>}/><Route path="/admin/*" element={user?.is_staff?<MissionControl/>:<Login setUser={setUser} admin/>}/><Route path="/activity/:id" element={user&&!user.is_staff?<TakeActivity/>:<NeedLogin/>}/><Route path="/result/:id" element={user&&!user.is_staff?<ResultPage/>:<NeedLogin/>}/></Routes><footer className="site-footer">SCOPE · A universe of curiosity. A world of your own.</footer></>
+ return <><header className="topbar"><Link className="brand" to="/"><img className="scope-brand-logo" src="/assets/logo-white.png" alt="SCOPE"/></Link><nav className="top-links"><Link to="/">Home</Link>{user?<>{!user.is_staff && <Link to="/portal">My universe</Link>}{user.is_staff && !adminRoute && <><Link to="/login">Sign in</Link><Link to="/register">Create account</Link></>}<button className="link-button" onClick={logout}>Sign out</button></>:<><Link to="/login">Sign in</Link><Link to="/register">Create account</Link></>}</nav></header><Routes><Route path="/" element={<Home signedIn={Boolean(user&&!user.is_staff)}/>}/><Route path="/register" element={<Register/>}/><Route path="/login" element={<Login setUser={setUser}/>}/><Route path="/forgot" element={<ForgotPassword/>}/><Route path="/reset/:uid/:token" element={<ResetPassword/>}/><Route path="/portal" element={user&&!user.is_staff?<Portal user={user}/>:<NeedLogin/>}/><Route path="/profile" element={user&&!user.is_staff?<EditProfile user={user} setUser={setUser}/>:<NeedLogin/>}/><Route path="/manage/profiles" element={<Navigate to="/admin/?view=students" replace/>}/><Route path="/manage" element={<Navigate to="/admin/" replace/>}/><Route path="/admin/*" element={user?.is_staff?<MissionControl/>:<Login setUser={setUser} admin/>}/><Route path="/activity/:id" element={user&&!user.is_staff?<TakeActivity/>:<NeedLogin/>}/><Route path="/result/:id" element={user&&!user.is_staff?<ResultPage/>:<NeedLogin/>}/></Routes><footer className="site-footer">SCOPE · A universe of curiosity. A world of your own.</footer></>
 }
 const initial = {full_name:'',username:'',password:'',phone:'',email:'',school:'',level:'',age:''}
 function Register(){const [form,setForm]=useState(initial);const [review,setReview]=useState(false);const [show,setShow]=useState(false);const [error,setError]=useState('');const [done,setDone]=useState(false)

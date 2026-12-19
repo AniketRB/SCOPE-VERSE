@@ -1,9 +1,6 @@
 import type {History, User} from './App'
-import {lazy, Suspense, useState} from 'react'
-import type {ActivityImpulse, GyroMotionInput, MomentumState, MomentumTrend} from './gyroTypes'
 import './results-dashboard.css'
 
-const MomentumGyro = lazy(() => import('./MomentumGyro'))
 
 export type PointsEntry = {id:number;activity:string;kind:string;amount:number;created_at:string}
 
@@ -17,27 +14,16 @@ function dateLabel(value:string, options:Intl.DateTimeFormatOptions = {day:'nume
 }
 
 function resultLabel(value:number) {
-  if (value >= 75) return 'Strong signal'
-  if (value >= 50) return 'Growing'
-  return 'Exploring'
+  if (value >= 75) return 'Good result'
+  if (value >= 50) return 'Keep practising'
+  return 'Try another approach'
 }
 
 export default function ResultsDashboard({user,history,points}:{user:User;history:History[];points:PointsEntry[]}) {
-  const previewEnabled = import.meta.env.DEV && new URLSearchParams(window.location.search).get('gyroPreview') === '1'
-  const [previewState, setPreviewState] = useState<MomentumState>('HIGH')
-  const [previewTrend, setPreviewTrend] = useState<MomentumTrend>('STABLE')
-  const [impulseSequence, setImpulseSequence] = useState(0)
-  const previewIndexes: Record<MomentumState, number> = {HIGH:100, STEADY:60, LOW:20, ZERO:0}
-  const previewImpulse: ActivityImpulse | undefined = impulseSequence
-    ? {id:`dev-preview-${impulseSequence}`, torque:0.8}
-    : undefined
-  const gyroMotion: GyroMotionInput | undefined = previewEnabled
-    ? {index:previewIndexes[previewState], state:previewState, trend:previewTrend, activityImpulse:previewImpulse}
-    : undefined
   const released = history.filter(item => item.result_available && percent(item) !== null)
   const chronological = [...released].sort((a,b) => new Date(a.submitted_at).getTime() - new Date(b.submitted_at).getTime()).slice(-8)
   const average = released.length ? Math.round(released.reduce((sum,item) => sum + (percent(item) || 0),0) / released.length) : null
-  const topicMap = [...new Map(released.map(item => [item.title,item])).values()].slice(0,12)
+  const topicMap = [...released].sort((a,b)=>new Date(b.submitted_at).getTime()-new Date(a.submitted_at).getTime()).slice(0,12)
   const strongest = [...topicMap].sort((a,b) => (percent(b) || 0) - (percent(a) || 0))[0]
   const growthTopic = [...topicMap].sort((a,b) => (percent(a) || 0) - (percent(b) || 0))[0]
   const chartPoints = chronological.map((item,index) => {
@@ -50,21 +36,21 @@ export default function ResultsDashboard({user,history,points}:{user:User;histor
   return <section className="results-dashboard" aria-label="Your learning results">
     <header className="results-hero">
       <div className="results-hero-copy">
-        <p className="eyebrow">YOUR LEARNING SIGNAL</p>
+        <p className="eyebrow">YOUR ACTIVITY RECORD</p>
         <h2>Your curiosity<br/><em>has a trajectory.</em></h2>
         <p>See how each expedition adds to your story. Every result is a snapshot of what you know today and a clue about what to explore next.</p>
         <div className="results-hero-tags"><span>✦ {user.momentum} challenge momentum</span><span>↗ {released.length} results mapped</span></div>
       </div>
       <div className="results-hologram" aria-label={average === null ? 'No released results yet' : `Average score ${average} percent`}>
         <span className="hologram-orbit orbit-one"/><span className="hologram-orbit orbit-two"/><span className="hologram-orbit orbit-three"/>
-        <div className="hologram-core"><small>OVERALL SIGNAL</small><strong>{average === null ? '—' : `${average}%`}</strong><span>{average === null ? 'Awaiting first result' : `${released.length} ${released.length === 1 ? 'expedition' : 'expeditions'}`}</span></div>
+        <div className="hologram-core"><small>AVERAGE ACTIVITY SCORE</small><strong>{average === null ? '—' : `${average}%`}</strong><span>{average === null ? 'Awaiting first result' : `${released.length} ${released.length === 1 ? 'expedition' : 'expeditions'}`}</span></div>
         <span className="hologram-spark spark-one">✦</span><span className="hologram-spark spark-two">✧</span>
       </div>
     </header>
 
     <div className="results-dashboard-grid">
       <section className="results-card results-trend" aria-labelledby="score-trend-title">
-        <div className="results-card-heading"><div><p className="eyebrow">YOUR SCORES, OVER TIME</p><h3 id="score-trend-title">The progress line</h3></div><span className="results-card-mark">01</span></div>
+        <div className="results-card-heading"><div><p className="eyebrow">YOUR SCORES, OVER TIME</p><h3 id="score-trend-title">Result timeline</h3></div><span className="results-card-mark">01</span></div>
         {chartPoints.length ? <>
           <div className="results-chart-wrap"><svg className="results-chart" viewBox="0 0 640 250" role="img" aria-label="Scores across released activities, ordered by submission date">
             {[0,25,50,75,100].map(value => {const y=204-value*1.62;return <g key={value}><line x1="58" x2="620" y1={y} y2={y} className="chart-gridline"/><text x="46" y={y+4} className="chart-axis-label" textAnchor="end">{value}%</text></g>})}
@@ -77,35 +63,26 @@ export default function ResultsDashboard({user,history,points}:{user:User;histor
 
       <section className="results-card results-momentum-card" aria-labelledby="momentum-title">
         <div className="results-card-heading"><div><p className="eyebrow">KEEP YOUR OWN PACE</p><h3 id="momentum-title">Momentum</h3></div><span className="results-card-mark">02</span></div>
-        {previewEnabled && <div className="gyro-dev-preview" aria-label="Development-only GYRO motion preview">
-          <label>Preview state<select aria-label="GYRO preview state" value={previewState} onChange={event=>setPreviewState(event.target.value as MomentumState)}>
-            <option value="HIGH">HIGH · 100</option><option value="STEADY">STEADY · 60</option><option value="LOW">LOW · 20</option><option value="ZERO">ZERO · 0</option>
-          </select></label>
-          <label>Trend<select aria-label="GYRO preview trend" value={previewTrend} onChange={event=>setPreviewTrend(event.target.value as MomentumTrend)}>
-            <option value="STABLE">Stable</option><option value="RISING">Rising</option><option value="DECLINING">Declining</option>
-          </select></label>
-          <button type="button" onClick={()=>setImpulseSequence(value=>value+1)}>Preview activity impulse</button>
-        </div>}
-        <Suspense fallback={<div className="momentum-gyro-pending" aria-hidden="true">✧</div>}><MomentumGyro motion={gyroMotion}/></Suspense>
+        <div className="momentum-orbit-art" aria-hidden="true"><span>✦</span><i/><b>NEUTON</b></div>
         <div className="momentum-run-count"><strong>{user.momentum}</strong><span>{user.momentum === 1 ? 'eligible challenge in your run' : 'eligible challenges in your run'}</span></div>
-        <p className="momentum-note">Momentum grows when you complete eligible NEUTON challenges. It reflects your own journey, not a race against anyone else.</p>
+        <p className="momentum-note">Each eligible NEUTON challenge you complete adds to your run, regardless of correctness. A missed challenge resets the run; quiet periods pause it.</p>
         <div className="momentum-rail" aria-hidden="true"><span style={{width:`${user.momentum ? Math.min(100,Math.max(18,user.momentum*14)) : 0}%`}}/></div>
-        <small className="momentum-footnote">{user.momentum ? 'Your next expedition can keep the signal moving.' : 'Start a NEUTON challenge when one is available.'}</small>
+        <small className="momentum-footnote">{user.momentum ? 'Your next eligible challenge can keep the signal moving.' : 'Complete a NEUTON challenge when one is available.'}</small>
       </section>
 
       <section className="results-card results-topic-card" aria-labelledby="topic-map-title">
-        <div className="results-card-heading"><div><p className="eyebrow">YOUR SKILL CONSTELLATION</p><h3 id="topic-map-title">Topic map</h3></div><span className="results-card-mark">03</span></div>
-        <p className="results-intro">A map of your 12 most recent activity topics. For now, each activity title stands in for its topic.</p>
+        <div className="results-card-heading"><div><p className="eyebrow">YOUR RECENT DISCOVERIES</p><h3 id="topic-map-title">Activity results</h3></div><span className="results-card-mark">03</span></div>
+        <p className="results-intro">Your 12 most recent released activity results. Different activities can test different topics and difficulty levels.</p>
         {topicMap.length ? <div className="topic-map-grid">{topicMap.map((item,index)=>{const value=percent(item) || 0;return <article className={`topic-map-node topic-map-${value>=75?'strong':value>=50?'growing':'exploring'}`} key={item.id}>
           <span className="topic-node-number">{String(index+1).padStart(2,'0')}</span><span className="topic-node-orbit" aria-hidden="true">✦</span><h4>{item.title}</h4><strong>{value}%</strong><span className="topic-node-status">{resultLabel(value)}</span><div className="topic-node-meter" role="img" aria-label={`${value} percent on ${item.title}`}><span style={{width:`${value}%`}}/></div>
         </article>})}</div> : <div className="results-empty-map"><span>✦</span><p>Complete an activity and its result will become your first point on the map.</p></div>}
-        <div className="topic-map-legend"><span><i className="legend-dot strong"/> Strong signal · 75%+</span><span><i className="legend-dot growing"/> Growing · 50–74%</span><span><i className="legend-dot exploring"/> Exploring · under 50%</span></div>
+        <div className="topic-map-legend"><span><i className="legend-dot strong"/> 75% and above</span><span><i className="legend-dot growing"/> 50–74%</span><span><i className="legend-dot exploring"/> Under 50%</span></div>
       </section>
 
       <section className="results-card results-growth-card" aria-labelledby="growth-title">
-        <div className="results-card-heading"><div><p className="eyebrow">YOUR NEXT HORIZON</p><h3 id="growth-title">Growth potential</h3></div><span className="results-card-mark">04</span></div>
+        <div className="results-card-heading"><div><p className="eyebrow">YOUR NEXT HORIZON</p><h3 id="growth-title">Suggested next practice</h3></div><span className="results-card-mark">04</span></div>
         {growthTopic ? <div className="growth-content"><span className="growth-glyph">✧</span><div><strong>{growthTopic.title}</strong><p>{growthTopic.id === strongest?.id ? 'You are building a strong signal here. Try a different kind of activity and see how your skills travel.' : `This result gives you a useful place to grow. Try another activity and see how your understanding develops.`}</p></div></div> : <div className="growth-content"><span className="growth-glyph">✧</span><div><strong>Your next result will reveal a new frontier.</strong><p>Each activity helps you discover what feels familiar and what you would like to explore next.</p></div></div>}
-        <div className="growth-foot"><span>✦ {strongest ? `Bright signal: ${strongest.title}` : 'Every explorer starts somewhere'}</span><span>Potential is possibility, not a prediction.</span></div>
+        <div className="growth-foot"><span>✦ {strongest ? `Bright signal: ${strongest.title}` : 'Every explorer starts somewhere'}</span><span>Activity scores describe these attempts, not your overall potential.</span></div>
       </section>
 
       <section className="results-card results-points-card" aria-labelledby="points-history-title">

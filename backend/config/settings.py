@@ -126,7 +126,6 @@ USE_TZ = True
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 FRONTEND_DIST = BASE_DIR / 'frontend-dist'
-SCOPE_FRONTEND_DEV_ORIGIN = os.environ.get('SCOPE_FRONTEND_DEV_ORIGIN', 'http://127.0.0.1:5173').rstrip('/')
 if FRONTEND_DIST.is_dir():
     WHITENOISE_ROOT = str(FRONTEND_DIST)
 STORAGES = {
@@ -139,17 +138,6 @@ WHITENOISE_MANIFEST_STRICT = False
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
-
-# Central policy for the separate Momentum profile. The legacy `momentum` field
-# remains the current challenge streak until a later frontend migration.
-SCOPE_MOMENTUM_CONFIG = {
-    'effort_half_saturation': os.environ.get('SCOPE_MOMENTUM_EFFORT_HALF_SATURATION', '5'),
-    'velocity_window_size': int(os.environ.get('SCOPE_MOMENTUM_VELOCITY_WINDOW_SIZE', '10')),
-    'high_threshold': int(os.environ.get('SCOPE_MOMENTUM_HIGH_THRESHOLD', '75')),
-    'steady_threshold': int(os.environ.get('SCOPE_MOMENTUM_STEADY_THRESHOLD', '40')),
-    'zero_threshold': int(os.environ.get('SCOPE_MOMENTUM_ZERO_THRESHOLD', '0')),
-    'at_risk_warning_hours': int(os.environ.get('SCOPE_MOMENTUM_AT_RISK_WARNING_HOURS', '24')),
-}
 
 # Use Render's connection URL or explicit PostgreSQL settings when configured; local development defaults to SQLite.
 if os.environ.get('DATABASE_URL'):

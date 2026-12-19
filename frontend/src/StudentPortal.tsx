@@ -4,6 +4,7 @@ import type { Activity, History, User } from './App'
 import './student-portal.css'
 import ExplorerWorld, {ExplorerPassport, NeutonStation} from './ExplorerWorld'
 import LearningHub from './LearningHub'
+import SignalHunt from './SignalHunt'
 import CreationStudio from './CreationStudio'
 import ResultsDashboard, {type PointsEntry} from './ResultsDashboard'
 
@@ -39,8 +40,8 @@ export default function StudentPortal({user, load}: {user: User; load: () => Pro
   return <main className="student-space">
     <nav className="student-breadcrumb" aria-label="Breadcrumb"><Link to="/">SCOPE</Link><span aria-hidden="true">/</span><span>My universe</span></nav>
     {new URLSearchParams(window.location.search).has('expired') && <p role="status" className="student-notice">Time is up. Answers saved before the deadline have been recorded.</p>}
-    <LearningHub user={current} history={data.history} widgets={{
-      welcome:(<section className="universe-copy"><p className="eyebrow">EXPLORER {current.username.toUpperCase()} / ARRIVAL CONFIRMED</p><h2>Welcome back, {firstName}.<br/><em>Where will curiosity take you?</em></h2><p>Welcome back, {firstName}. Follow a question somewhere new, collect discoveries, and make your little corner of the cosmos your own.</p><div className="universe-transmission"><strong>FIRST CONTACT · NEUTON</strong>“Ah, another traveller! I've found a planet with considerable potential. Yours, apparently.”</div>{nextActivity&&<div className="universe-next"><p className="eyebrow">YOUR NEXT EXPEDITION</p><h2>{nextActivity.title}</h2><p>{nextActivity.duration_minutes} minutes · {activityName(nextActivity.kind)} · {nextActivity.level||'All explorers welcome'}</p><Link to={'/activity/'+nextActivity.id}>Ready for discovery? →</Link></div>}<nav className="universe-links" aria-label="Quick actions"><Link to="/portal?view=activities">Browse activities ↗</Link><Link to="/portal?view=results">My results ↗</Link></nav></section>),
+    <LearningHub signal={<SignalHunt/>} user={current} history={data.history} widgets={{
+      welcome:(<section className="universe-copy"><p className="eyebrow">EXPLORER {current.username.toUpperCase()} / ARRIVAL CONFIRMED</p><h2>Welcome back, {firstName}.<br/><em>Where will curiosity take you?</em></h2><p>Welcome back, {firstName}. Follow a question somewhere new, collect discoveries, and make your little corner of the cosmos your own.</p><div className="universe-transmission"><strong>FIRST CONTACT · NEUTON</strong>“Ah, another traveller! I've found a planet with considerable potential. Yours, apparently.”</div>{nextActivity&&<div className="universe-next"><p className="eyebrow">YOUR NEXT EXPEDITION</p><h2>{nextActivity.title}</h2><p>{nextActivity.duration_minutes} minutes · {activityName(nextActivity.kind)} · {nextActivity.level||'All explorers welcome'}</p><Link to={'/activity/'+nextActivity.id}>Ready for discovery? →</Link></div>}<nav className="universe-links" aria-label="Quick actions"><Link to="/portal?view=activities">Browse activities ↗</Link><Link to="/portal?view=results">My results ↗</Link><a href="#signal-hunt">Play Signal Hunt ↗</a></nav></section>),
       planet:<ExplorerWorld user={current}/>,
       stats:(<section className="student-stats" aria-label="Your progress">
       {[['✦',current.points,'Points collected','From taking part and answering correctly'],['↗',current.momentum,'Challenge momentum','Consecutive eligible challenges completed'],['🍎',current.apples,'Apples collected','A little encouragement from NEUTON']].map(([icon,value,title,description]) => <article key={title}><span className="student-stat-icon" aria-hidden="true">{icon}</span><div><strong>{value}</strong><h2>{title}</h2><p>{description}</p></div></article>)}
