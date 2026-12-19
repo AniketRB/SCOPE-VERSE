@@ -22,7 +22,7 @@ npm install
 npm run dev
 ```
 
-Open the Vite URL. Use `/admin/` on the same local address for Django administration. Student accounts and admin accounts are independent of the original prototype.
+Open the Vite URL. Use `/admin/` for SCOPE Mission Control and `/django-admin/` for Django maintenance. Student accounts and admin accounts are independent of the original prototype.
 
 ### Admin accounts
 
@@ -55,3 +55,11 @@ After the preview deploys, create the first admin locally against the Neon datab
 Password recovery uses Twilio SMS when configured and falls back to SMTP when SMS cannot accept the request. SMTP is the required baseline for the free preview; configure a provider that allows port 2525. An accepted SMS is not a delivery receipt and will not trigger email fallback if it is later undelivered. Registration contacts are not verified. Age filtering uses self-reported age; it is not age verification.
 
 The main registration, student profile, activity attempt, result release, NEUTON challenge, Momentum/apple, admin reporting, filtering, export, and account recovery flows are implemented. Before enrolling real students, validate production hosting, recovery delivery, database backups and restore, age/guardian safeguards, privacy/retention policy, monitoring, and load/security review. Age filtering uses editable, self-reported age; it is not age verification. Existing Flask data is not imported. Free hosting can sleep, expire its database or impose quotas; it must not be assumed safe for a live timed exam.
+
+## Local review and sample data
+
+Run `powershell -ExecutionPolicy Bypass -File .\start-scope.ps1` after installing dependencies and applying migrations. Create your own local administrator with `python backend/manage.py createsuperuser`. No default passwords are supplied.
+
+Optional `seed_admin_demo` and `seed_student_dashboard --username YOUR_LOCAL_STUDENT` commands create labelled sample records only in SQLite. Demo passwords are not committed; local and hosted accounts are separate.
+
+Signal Hunt is a daily memory practice game with a personal best for each signal set. It is separate from quiz reward points and challenge Momentum. The signal set refreshes at midnight Asia/Kolkata. Administrators can enable or hide it in Universe settings.

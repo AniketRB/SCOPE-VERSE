@@ -413,6 +413,21 @@ def history(request):
 
 @api_view(['GET'])
 @permission_classes([StudentAccount])
+def points_history(request):
+    """Return the signed-in student's visible points ledger for their portal."""
+    now = timezone.now()
+    visible = Q(kind='participation') | Q(attempt__activity__reveal_at__isnull=True) | Q(attempt__activity__reveal_at__lte=now)
+    entries = PointsEntry.objects.filter(student=request.user).filter(visible).select_related('attempt__activity').order_by('-created_at')[:40]
+    return Response([{
+        'id': entry.pk,
+        'activity': entry.attempt.activity.title,
+        'kind': entry.kind,
+        'amount': entry.amount,
+        'created_at': entry.created_at,
+    } for entry in entries])
+
+@api_view(['GET'])
+@permission_classes([StudentAccount])
 def result_detail(request, attempt_id):
     attempt = Attempt.objects.filter(pk=attempt_id, student=request.user, submitted_at__isnull=False).select_related('activity').first()
     if not attempt:

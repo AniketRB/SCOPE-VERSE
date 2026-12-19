@@ -1,5 +1,13 @@
 # Revert point before Mission Control
 
+## Before the Signal Hunt release
+
+The version live before merging PR #1 is commit `471f0399b9c9f15cc859d436bc6c30b4e4c13323`, preserved by tag `revert/pre-signal-hunt-2026-12-19`.
+
+Migration 0008 adds the Signal Hunt records and an enable switch. For a code rollback, deploy commit `471f039` in Render and leave that additive migration in place. Existing quiz, student, and points records are retained. This tag is an application revert point; it does not create a new database snapshot. The older database copy below remains the earlier Mission Control snapshot.
+
+---
+
 The release previously live at `https://myscope.in` is preserved at:
 
 - Git commit: `7d480ac7bd73222b9cb46b88b69e35417bdf7fb6`

@@ -25,6 +25,7 @@ class Profile(models.Model):
 class PlatformSettings(models.Model):
     age_filter_enabled = models.BooleanField(default=False, help_text='Restrict age-labelled activities to matching profiles.')
     planet_unlocks = models.JSONField(default=default_unlocks)
+    signal_hunt_enabled = models.BooleanField(default=True)
     def save(self, *args, **kwargs):
         self.pk = 1
         super().save(*args, **kwargs)
@@ -133,3 +134,13 @@ class AppleAward(models.Model):
     earned_at = models.DateTimeField(auto_now_add=True)
     class Meta:
         constraints = [models.UniqueConstraint(fields=['student','award_date'], name='one_apple_per_day')]
+
+class SignalHuntRun(models.Model):
+    student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='signal_hunts')
+    signal_date = models.DateField()
+    best_score = models.PositiveSmallIntegerField(default=0)
+    plays = models.PositiveIntegerField(default=0)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['student', 'signal_date'], name='one_signal_record_per_day')]
